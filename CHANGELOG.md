@@ -4,7 +4,7 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
-## [1.1.1] - 2026-11-25
+## [1.1.1] - 2026-11-28
 
 ### Added
 
