@@ -1,5 +1,15 @@
 # Arcade Look: status
 
+## 2026-11-28: 1.1.1 released
+
+Current release: [1.1.1](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.1), promoted from `v1.1.1-rc.1` after
+Gates passed 12/12 on its published files (previous: 1.1.0).
+
+1.1.1: Settings › File manager notices a GNOME Files that was already open when Look was set up (so Space doesn't
+open Look until Files restarts) and offers **Restart Files**; the setup summary is shorter. Not yet seen on a real
+GNOME desktop (the UI check covers the notice and button with a mocked backend; a unit test covers reading Files'
+start time).
+
 ## 2026-11-23: 1.1.0 released
 
 Current release: [1.1.0](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.0), promoted from `v1.1.0-rc.1` after

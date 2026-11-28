@@ -2,6 +2,16 @@
 
 Detail for `qa-p1/Arcade-catalog` > `dev/v1/PROGRESS.md`. Newest first.
 
+## 2026-11-28 (cloud session) - 1.1.1 released
+
+[#47](https://github.com/qa-p1/Arcade-look/pull/47) (Restart Files for a GNOME Files that predates the setup, a shorter
+setup summary) merged as d813a5d and was tagged `v1.1.1-rc.1`; its [Release](https://github.com/qa-p1/Arcade-look/actions/runs/46173958445)
+passed. [Gates](https://github.com/qa-p1/Arcade-look/actions/runs/46175533428) passed 12/12 on its published files
+(previous: 1.1.0), and [Promote](https://github.com/qa-p1/Arcade-look/actions/runs/46176315996) made it
+[1.1.1](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.1). The AppImage, dmg, setup.exe and SHA256SUMS have the
+same SHA-256 digests as rc.1; `manifest.json` and `arcade-release.json` differ only in the channel, the tag and the
+notes link, and `manifest.json.sig` is new.
+
 ## 2026-11-23 (cloud session) - 1.1.0 released
 
 [#45](https://github.com/qa-p1/Arcade-look/pull/45) (Arcade Link 1.1.1 offers in the Actions menu, Link 1.1 file kinds
