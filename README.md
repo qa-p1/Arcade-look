@@ -186,7 +186,7 @@ Your settings stay unless you choose to remove them (`--remove-data`, or *Remove
 
 ## Build from source
 
-Requirements: [Rust](https://rustup.rs) (stable, 1.88+), Node.js 20+, and on Linux the [Tauri system dependencies](https://tauri.app/start/prerequisites/) (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`, …).
+Requirements: [Rust](https://rustup.rs) (stable, 1.92+), Node.js 20+, and on Linux the [Tauri system dependencies](https://tauri.app/start/prerequisites/) (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `librsvg2-dev`, …).
 
 ```sh
 npm install
