@@ -1,5 +1,13 @@
 # Arcade Look: status
 
+## 2026-11-29: 1.1.2 released
+
+Current release: [1.1.2](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.2), promoted from `v1.1.2-rc.1` after
+Gates passed 12/12 on its published files (previous: 1.1.1).
+
+1.1.2: Tauri 2.12 with its plugins, notify-rust 4.19 and zip 9.9, on Rust 1.92. No change in how Look behaves; the
+installers are up to 1.7% larger.
+
 ## 2026-11-28: 1.1.1 released
 
 Current release: [1.1.1](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.1), promoted from `v1.1.1-rc.1` after

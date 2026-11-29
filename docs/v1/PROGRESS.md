@@ -2,6 +2,16 @@
 
 Detail for `qa-p1/Arcade-catalog` > `dev/v1/PROGRESS.md`. Newest first.
 
+## 2026-11-29 (cloud session) - 1.1.2 released
+
+[#49](https://github.com/qa-p1/Arcade-look/pull/49) (Rust 1.92), [#50](https://github.com/qa-p1/Arcade-look/pull/50)
+(Tauri 2.12, notify-rust 4.19, zip 9.9, notices regenerated) and [#51](https://github.com/qa-p1/Arcade-look/pull/51)
+(version 1.1.2) merged; 7850020 was tagged `v1.1.2-rc.1`. Its [Release](https://github.com/qa-p1/Arcade-look/actions/runs/46265253598)
+passed. [Gates](https://github.com/qa-p1/Arcade-look/actions/runs/46268528119) passed 12/12 on its published files
+(previous: 1.1.1), and [Promote](https://github.com/qa-p1/Arcade-look/actions/runs/46269281836) made it
+[1.1.2](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.2). The AppImage, dmg, setup.exe and SHA256SUMS have the
+same SHA-256 digests as rc.1.
+
 ## 2026-11-28 (cloud session) - 1.1.1 released
 
 [#47](https://github.com/qa-p1/Arcade-look/pull/47) (Restart Files for a GNOME Files that predates the setup, a shorter
