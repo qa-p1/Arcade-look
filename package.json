@@ -16,9 +16,9 @@
     "test:a11y": "node scripts/ui-checks/a11y.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.11.1",
-    "@tauri-apps/plugin-dialog": "2.7.3",
-    "@tauri-apps/plugin-notification": "2.4.0",
+    "@tauri-apps/api": "2.12.5",
+    "@tauri-apps/plugin-dialog": "2.8.4",
+    "@tauri-apps/plugin-notification": "2.8.1",
     "highlight.js": "11.12.0",
     "pdfjs-dist": "6.5.438",
     "three": "0.187.0"
