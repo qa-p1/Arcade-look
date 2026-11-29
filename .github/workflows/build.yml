@@ -39,7 +39,7 @@ jobs:
         working-directory: arcade-look
     env:
       CARGO_BUILD_JOBS: 3
-      # rust-toolchain.toml pins the 1.88 MSRV for checks; installers build with
+      # rust-toolchain.toml pins the 1.92 MSRV for checks; installers build with
       # the toolchain below, and this override wins over that file.
       RUSTUP_TOOLCHAIN: 1.99.1
     steps:
@@ -67,7 +67,7 @@ jobs:
           cache-dependency-path: arcade-look/package-lock.json
 
       # Installers use pinned Rust 1.99.1: 1.88 with LTO drops
-      # encoding_rs statics at link time. The Check job keeps the 1.88 MSRV.
+      # encoding_rs statics at link time. The Check job keeps the 1.92 MSRV.
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable action
         with:
           toolchain: 1.99.1

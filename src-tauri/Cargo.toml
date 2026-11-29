@@ -5,7 +5,7 @@ description = "Universal Quick Look: select a file, press Space, see it instantl
 authors = ["Arcade Look contributors"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.92"
 default-run = "arcade-look"
 
 [lib]
