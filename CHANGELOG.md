@@ -4,6 +4,10 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+
+- Tauri 2.12 (wry 0.57, tao 0.37) with its plugins (dialog 2.8, notification 2.8, opener 2.7, global shortcut 2.7, single instance 2.5) and the matching JavaScript packages; notify-rust 4.19 and zip 9.9. The minimum Rust is 1.92, which Tauri 2.12 needs.
+
 ## [1.1.1] - 2026-11-28
 
 ### Added
