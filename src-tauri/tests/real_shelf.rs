@@ -1,5 +1,6 @@
 //! Look's "Add to Shelf" against the real Arcade Shelf binary (not a mock),
 //! in a private ARCADE_HOME. Ignored by default: set ARCADE_SHELF_BIN.
+#![allow(clippy::disallowed_methods)] // Tests start the built binaries; the no-console rule is for the app.
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::AtomicBool;

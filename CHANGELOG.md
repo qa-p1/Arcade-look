@@ -4,6 +4,19 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-01
+
+### Fixed
+
+- **Windows: no more console windows.** Every program Look starts (plugins, `reg`, `taskkill`, the other Arcade apps
+  it asks for their actions or hands a file to, the installer's steps) now starts without a console window. Before,
+  the ones started without the flag flashed one. A lint now rejects starting a program any other way, so it can't
+  come back.
+
+### Changed
+
+- Built on Arcade Link 1.1.4.
+
 ## [1.1.2] - 2026-11-29
 
 ### Changed

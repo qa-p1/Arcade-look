@@ -1,5 +1,6 @@
 //! Real consumer boundary runs. Execute this binary through Arcade-link's
 //! isolated runner; the standalone suite keeps GUI/runtime checks ignored.
+#![allow(clippy::disallowed_methods)] // Tests start the built binaries; the no-console rule is for the app.
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

@@ -3,7 +3,6 @@
 
 use crate::util::{OrStr, Res};
 use std::path::PathBuf;
-use std::process::Command;
 
 const SCRIPT: &str = r#"tell application "Finder"
   set sel to selection
@@ -20,7 +19,10 @@ pub fn finder_selection() -> Option<PathBuf> {
 }
 
 pub fn finder_selections() -> Vec<PathBuf> {
-    let out = Command::new("osascript").arg("-e").arg(SCRIPT).output();
+    let out = arcade_link::process::command("osascript")
+        .arg("-e")
+        .arg(SCRIPT)
+        .output();
     let Ok(out) = out else { return Vec::new() };
     if !out.status.success() {
         return Vec::new();

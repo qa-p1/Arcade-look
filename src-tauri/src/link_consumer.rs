@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -486,7 +486,7 @@ fn oneshot(
         serde_json::to_value(req).map_err(|e| LinkError::internal(e.to_string()))?,
     )
     .to_line();
-    let mut child = Command::new(&peer.executable)
+    let mut child = arcade_link::process::command(&peer.executable)
         .args(peer.launch.invoke.as_ref().unwrap())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -853,7 +853,7 @@ pub async fn link_open(app_id: String) -> Res<()> {
         let manifest = registry
             .get(&app_id)
             .ok_or("This Arcade app isn't installed.")?;
-        let mut command = Command::new(&manifest.executable);
+        let mut command = arcade_link::process::command(&manifest.executable);
         arcade_link::childenv::detach_from_image(&mut command)
             .spawn()
             .map(|_| ())
@@ -899,7 +899,7 @@ mod notification_tests {
                 "look-notification-{}",
                 arcade_link::endpoint::new_token().unwrap()
             ));
-            let output = std::process::Command::new(std::env::current_exe().unwrap())
+            let output = arcade_link::process::command(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
                     "link_consumer::notification_tests::linux_delivery_from_async_runtime_returns_bus_error_without_panicking",

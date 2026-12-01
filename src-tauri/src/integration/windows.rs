@@ -267,10 +267,8 @@ pub fn status() -> Vec<(String, bool)> {
 }
 
 fn reg(args: &[&str]) -> Res<()> {
-    use std::os::windows::process::CommandExt;
-    let st = std::process::Command::new("reg")
+    let st = arcade_link::process::command("reg")
         .args(args)
-        .creation_flags(0x0800_0000)
         .status()
         .or_str()?;
     if st.success() {
@@ -311,11 +309,9 @@ pub fn install() -> Res<String> {
     }
     // A standalone integration request starts the listener immediately;
     // installer hooks use --silent and leave launching to the finish page.
-    use std::os::windows::process::CommandExt;
     if !std::env::args().any(|arg| arg == "--silent") {
-        let _ = std::process::Command::new(&*exe)
+        let _ = arcade_link::process::command(&*exe)
             .arg("--service")
-            .creation_flags(0x0800_0000)
             .spawn();
     }
     Ok(
@@ -326,10 +322,8 @@ pub fn install() -> Res<String> {
 }
 
 pub fn autostart_enabled() -> bool {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new("reg")
+    arcade_link::process::command("reg")
         .args(["query", RUN_KEY, "/v", "ArcadeLook"])
-        .creation_flags(0x0800_0000)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()

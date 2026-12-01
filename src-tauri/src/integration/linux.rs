@@ -592,7 +592,7 @@ pub fn install() -> Res<String> {
             ensure_activatable(&conn).await;
         }
     });
-    let _ = std::process::Command::new("update-desktop-database")
+    let _ = arcade_link::process::command("update-desktop-database")
         .arg(data_home().join("applications"))
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -664,7 +664,7 @@ fn nautilus_start_ticks(stat: &str) -> Option<u64> {
 
 /// Quits GNOME Files and starts it again, so it picks up Look as its previewer. Its windows close and one opens.
 pub fn restart_files() -> Res<()> {
-    let mut quit = std::process::Command::new("nautilus");
+    let mut quit = arcade_link::process::command("nautilus");
     arcade_link::childenv::detach_from_image(&mut quit)
         .arg("-q")
         .status()
@@ -673,7 +673,7 @@ pub fn restart_files() -> Res<()> {
     while !nautilus_started().is_empty() && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let mut start = std::process::Command::new("nautilus");
+    let mut start = arcade_link::process::command("nautilus");
     arcade_link::childenv::detach_from_image(&mut start)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
