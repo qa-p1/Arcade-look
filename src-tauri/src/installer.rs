@@ -568,7 +568,7 @@ pub fn integration_status(environment: &Environment) -> io::Result<install::Inte
 /// Quits the running copy, then removes what the receipt lists.
 fn quit_running_instance() {
     if let Ok(exe) = std::env::current_exe() {
-        let _ = std::process::Command::new(exe)
+        let _ = arcade_link::process::command(exe)
             .arg("--quit")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())

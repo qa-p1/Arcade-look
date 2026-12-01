@@ -8,7 +8,7 @@ use crate::util::{self, OrStr, Res};
 use serde::{Deserialize, Serialize};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 const MAX_OUTPUT: u64 = 64 << 20;
@@ -203,17 +203,12 @@ fn execute(p: &Plugin, file: &Path, outdir: &Path) -> Res<Vec<u8>> {
             .replace("{plugin}", &p.dir)
     };
     let args: Vec<String> = p.command.iter().map(|a| subst(a)).collect();
-    let mut cmd = Command::new(&args[0]);
+    let mut cmd = arcade_link::process::command(&args[0]);
     cmd.args(&args[1..])
         .current_dir(&p.dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
     // Its own process group, so a timeout also stops what it started.
     #[cfg(unix)]
     {
@@ -299,10 +294,8 @@ fn kill_tree(child: &mut std::process::Child) {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let _ = Command::new("taskkill")
+        let _ = arcade_link::process::command("taskkill")
             .args(["/T", "/F", "/PID", &child.id().to_string()])
-            .creation_flags(0x0800_0000)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();

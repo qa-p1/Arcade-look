@@ -22,6 +22,7 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant: merged into zbus 6; Look's D-Bus code, ksni, notify-rust and the Tauri plugins are on zbus 5" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names: merged into zbus 6; Look's D-Bus code, ksni, notify-rust and the Tauri plugins are on zbus 5" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: merged into zbus 6; Look's D-Bus code, ksni, notify-rust and the Tauri plugins are on zbus 5" },
+  { id = "RUSTSEC-2026-0624", reason = "sevenz-rust2 0.20: the advisory is the crate's own extract-to-a-folder functions writing outside it; Look only lists 7z entries and copies one entry's bytes into a file it names itself (archive.rs), never calling them. The fix, 0.21.1, needs Rust 1.93 and Look builds on 1.92" },
 ]
 
 [licenses]

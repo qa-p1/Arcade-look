@@ -53,7 +53,7 @@ fn run(app: &AppHandle, action: Action) {
 pub const RESTART_ENV: &str = "ARCADE_LOOK_RESTART_AFTER";
 
 pub(crate) fn restart_command() -> std::process::Command {
-    let mut command = std::process::Command::new(crate::integration::launcher_path());
+    let mut command = arcade_link::process::command(crate::integration::launcher_path());
     // A fresh AppImage must use host libraries to start its launcher, then
     // configure its own mount. Detaching descriptors alone leaves old GTK/
     // library paths behind and can break the host shell before startup.
@@ -102,7 +102,7 @@ fn process_alive(pid: u32) -> bool {
 
 #[cfg(target_os = "macos")]
 fn process_alive(pid: u32) -> bool {
-    std::process::Command::new("kill")
+    arcade_link::process::command("kill")
         .args(["-0", &pid.to_string()])
         .stderr(std::process::Stdio::null())
         .status()
@@ -378,7 +378,7 @@ mod native {
 mod tests {
     #[test]
     fn restart_command_cleans_image_environment() {
-        use std::{ffi::OsStr, path::PathBuf, process::Command};
+        use std::{ffi::OsStr, path::PathBuf};
         const CHILD: &str = "ARCADE_LOOK_TEST_RESTART_ENV";
         if let Some(root) = std::env::var_os(CHILD) {
             let root = PathBuf::from(root);
@@ -405,7 +405,7 @@ mod tests {
         let image = root.join("image");
         std::fs::create_dir_all(image.join("usr")).unwrap();
         std::fs::create_dir_all(root.join("home")).unwrap();
-        let result = Command::new(std::env::current_exe().unwrap())
+        let result = arcade_link::process::command(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "tray::tests::restart_command_cleans_image_environment",
@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn an_exited_unreaped_predecessor_is_not_alive() {
-        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let mut child = arcade_link::process::command("true").spawn().unwrap();
         let pid = child.id();
         // Leave the child unreaped: it stays a zombie with a /proc entry.
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);

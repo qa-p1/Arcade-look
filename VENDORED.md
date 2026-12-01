@@ -82,8 +82,8 @@ when Tauri is upgraded.
 
 ## Arcade design kit
 
-Copied unchanged from [Arcade Link](https://github.com/qa-p1/Arcade-Link/tree/v1.1.1) tag `v1.1.1` (commit
-`d04f3ca33c01e31727a829afb54f2fbc1bb03e74`) by `scripts/sync-design.py`; never edit these files here.
+Copied unchanged from [Arcade Link](https://github.com/qa-p1/Arcade-Link/tree/v1.1.4) tag `v1.1.4` (commit
+`e60ac395a905da311ac59a091add2602f2f61067`) by `scripts/sync-design.py`; never edit these files here.
 License: MIT OR Apache-2.0; Inter is under the SIL Open Font License 1.1
 (`src/design/fonts/OFL.txt`).
 
