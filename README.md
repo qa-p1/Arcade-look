@@ -11,6 +11,8 @@
   <a href="https://github.com/qa-p1/Arcade-look/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/qa-p1/Arcade-look/ci.yml?branch=main&label=CI" alt="CI status"></a>
 </p>
 
+> **A note from the owner:** I build and use these apps on Linux, mostly on Hyprland, and that's where they work perfectly. They're published for Windows and macOS too, but I barely test those. If something doesn't work on your OS, contributions are welcome.
+
 ---
 
 Arcade Look is a quick file previewer. Preview images, media, documents, code, archives, fonts, 3D models and more without opening a full editor. It is for anyone who wants a macOS-style Quick Look from their file manager on every desktop.
