@@ -1,5 +1,21 @@
 # Arcade Look: status
 
+## 2026-12-11: 1.2.0
+
+1.2.0 makes the preview behave more like Quick Look: Up/Down step through images like Left/Right in the same
+window (documents keep the arrows for scrolling), the content enters with Arcade's shared motion (160 ms fade and
+scale from 0.97, once per showing, none with reduced motion; arrow switching stays instant), and Space/Escape hide
+the window before the preview is freed. The title bar has **Send to Box** (`arcade.box/box.open`) and **Add to
+Shelf** (`arcade.shelf/shelf.add`) when Link offers those verbs for the file; Box's verb is kept past the menu's
+four-per-app cap with `menu: false`, so the Actions menu is unchanged.
+
+Checked: the behaviour checks (8 new: arrows on images and documents, no re-entrance or hide when switching files,
+entrance timing and reduced motion, hide before teardown, the two buttons' handoffs and when they're hidden), the
+a11y and UI checks, the native lifecycle check, CI on Linux, Windows and macOS. Not checked here: how the entrance
+looks next to a compositor's own window animation (Hyprland animates windows by default, so both run) and the two
+buttons against real Box and Shelf on Windows and macOS. No file manager reports the selected file's position, so
+there is no zoom from the file.
+
 ## 2026-11-29: 1.1.2 released
 
 Current release: [1.1.2](https://github.com/qa-p1/Arcade-look/releases/tag/v1.1.2), promoted from `v1.1.2-rc.1` after
