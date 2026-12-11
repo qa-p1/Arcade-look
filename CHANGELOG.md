@@ -4,6 +4,19 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-11
+
+### Fixed
+
+- **Windows: WebView2 cache stays in local app data.** Look now stores WebView2 `EBWebView` data under `%LOCALAPPDATA%\Arcade\Look\webview` instead of roaming `%APPDATA%`.
+- **Windows: Start at login matches the rest of Arcade.** Look now manages the Startup folder shortcut (`Arcade Look.lnk`) and updates its install receipt, cleaning up the legacy `HKCU\...\Run\ArcadeLook` entry.
+- **Windows: Explorer Space hook passes through when nothing is selected and accepts injected Space.** Pressing Space with no file selected in File Explorer replays Space so Explorer can select the focused item instead of swallowing it, and remapped/assistive injected Space events now work.
+- **CSV preview and Settings layout.** Short CSV columns no longer truncate narrow values like `Gamma`, and Settings opens tall enough to show the full General tab without clipping the bottom card at 125% DPI.
+
+### Changed
+
+- Updated `serde` (1.0.230), `serde_json` (1.0.157), `pin-project-lite` (0.2.19), and `calamine` (0.40).
+
 ## [1.1.3] - 2026-12-01
 
 ### Fixed

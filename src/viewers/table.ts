@@ -64,7 +64,7 @@ export async function mount(host: HTMLElement, ctx: ViewCtx): Promise<Mounted> {
         }
         max = Math.max(max, Math.min(v.length, 60));
       }
-      widths.push(Math.min(380, Math.max(64, Math.round(max * 7.4 + 24))));
+      widths.push(Math.min(380, Math.max(84, Math.round(max * 9.5 + 32))));
       numeric.push(filled > 0 && nums / filled > 0.8);
     }
     const rnW = Math.max(46, String(rows.length).length * 8 + 22);

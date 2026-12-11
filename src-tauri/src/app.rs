@@ -135,7 +135,19 @@ impl AppState {
 
 pub const MAIN: &str = "main";
 /// The Settings window's first size, in logical pixels.
-pub const SETTINGS_SIZE: (f64, f64) = (880.0, 600.0);
+pub const SETTINGS_SIZE: (f64, f64) = (880.0, 660.0);
+
+fn webview_data_dir() -> PathBuf {
+    let dirs = arcade_link::paths::app_dirs(arcade_link::ids::LOOK);
+    #[cfg(windows)]
+    {
+        dirs.cache.join("webview")
+    }
+    #[cfg(not(windows))]
+    {
+        dirs.data.join("webview")
+    }
+}
 pub const SETTINGS: &str = "settings";
 
 /// Ask the UI to preview `path` (or show the welcome screen for `None`).
@@ -283,11 +295,7 @@ fn build_settings_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
             .decorations(true)
             .visible(false)
             .resizable(true)
-            .data_directory(
-                arcade_link::paths::app_dirs(arcade_link::ids::LOOK)
-                    .data
-                    .join("webview"),
-            )
+            .data_directory(webview_data_dir())
             .build()?;
     #[cfg(target_os = "linux")]
     release_webview_ipc_on_destroy(&window)?;
@@ -510,11 +518,7 @@ pub fn build_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .on_page_load(|_, payload| {
             crate::dbg_log!("page load {:?}: {}", payload.event(), payload.url());
         })
-        .data_directory(
-            arcade_link::paths::app_dirs(arcade_link::ids::LOOK)
-                .data
-                .join("webview"),
-        );
+        .data_directory(webview_data_dir());
     #[cfg(target_os = "macos")]
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)

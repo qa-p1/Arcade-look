@@ -21,7 +21,8 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Variant::{VARIANT, VT_I4};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_SPACE,
+    GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
+    VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_SPACE,
 };
 use windows::Win32::UI::Shell::{
     IFolderView, IShellBrowser, IShellItemArray, IShellWindows, IWebBrowser2, SID_STopLevelBrowser,
@@ -31,9 +32,11 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, FindWindowExW, GetClassNameW, GetForegroundWindow,
     GetGUIThreadInfo, GetMessageW, GetWindowThreadProcessId, SetWindowsHookExW, TranslateMessage,
-    GUITHREADINFO, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, WH_KEYBOARD_LL, WM_KEYDOWN,
-    WM_SYSKEYDOWN,
+    GUITHREADINFO, HC_ACTION, KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN,
 };
+
+/// Sentinel `dwExtraInfo` tag for Space events replayed by Look when Explorer had no selection.
+const REPLAY_TAG: usize = 0x4152_434C;
 
 static HOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
 static SWALLOWING: AtomicBool = AtomicBool::new(false);
@@ -55,6 +58,8 @@ pub fn start_hook(app: AppHandle) {
         }
         while let Ok(hwnd) = rx.recv() {
             let Some(path) = selection_of(HWND(hwnd as *mut _)) else {
+                // No file is selected in Explorer: replay Space so Explorer can select the focused item.
+                replay_space();
                 continue;
             };
             let state = app.state::<AppState>();
@@ -87,10 +92,39 @@ fn key_down(vk: u16) -> bool {
     unsafe { (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0 }
 }
 
+fn replay_space() {
+    let inputs = [
+        INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VK_SPACE,
+                    dwExtraInfo: REPLAY_TAG,
+                    ..Default::default()
+                },
+            },
+        },
+        INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VK_SPACE,
+                    dwFlags: KEYEVENTF_KEYUP,
+                    dwExtraInfo: REPLAY_TAG,
+                    ..Default::default()
+                },
+            },
+        },
+    ];
+    unsafe {
+        let _ = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+    }
+}
+
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         let kb = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if kb.vkCode == VK_SPACE.0 as u32 && (kb.flags.0 & LLKHF_INJECTED.0) == 0 {
+        if kb.vkCode == VK_SPACE.0 as u32 && kb.dwExtraInfo != REPLAY_TAG {
             let down = wparam.0 as u32 == WM_KEYDOWN || wparam.0 as u32 == WM_SYSKEYDOWN;
             if down {
                 if SWALLOWING.load(Ordering::SeqCst) {
@@ -279,19 +313,85 @@ fn reg(args: &[&str]) -> Res<()> {
 }
 
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+const STARTUP_SHORTCUT_REL: &str = r"Microsoft\Windows\Start Menu\Programs\Startup\Arcade Look.lnk";
+
+fn startup_shortcut_path() -> Res<PathBuf> {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .ok_or_else(|| "APPDATA is not available".to_string())
+        .map(|d| d.join(STARTUP_SHORTCUT_REL))
+}
+
+fn write_windows_shortcut(
+    path: &std::path::Path,
+    executable: &std::path::Path,
+    arguments: &str,
+) -> Res<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).or_str()?;
+    }
+    let quote = |s: &str| format!("'{}'", s.replace('\'', "''"));
+    let script = format!(
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut({}); $s.TargetPath={}; $s.Arguments={}; $s.Save()",
+        quote(&path.to_string_lossy()),
+        quote(&executable.to_string_lossy()),
+        quote(arguments)
+    );
+    let st = arcade_link::process::command("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .status()
+        .or_str()?;
+    if st.success() {
+        Ok(())
+    } else {
+        Err("Couldn't create the Windows Startup shortcut".into())
+    }
+}
+
+fn legacy_run_enabled() -> bool {
+    arcade_link::process::command("reg")
+        .args(["query", RUN_KEY, "/v", "ArcadeLook"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+fn remove_legacy_run() {
+    if legacy_run_enabled() {
+        let _ = reg(&["delete", RUN_KEY, "/v", "ArcadeLook", "/f"]);
+    }
+}
+
+fn receipt_autostart_path() -> Option<PathBuf> {
+    arcade_link::install::Environment::discover()
+        .ok()
+        .and_then(|e| e.receipts().read(arcade_link::ids::LOOK).ok().flatten())
+        .and_then(|r| r.integration.autostart)
+}
+
+fn update_receipt_autostart(path: Option<&std::path::Path>) -> Res<()> {
+    let Ok(environment) = arcade_link::install::Environment::discover() else {
+        return Ok(());
+    };
+    let store = environment.receipts();
+    let Ok(Some(receipt)) = store.read(arcade_link::ids::LOOK) else {
+        return Ok(());
+    };
+    receipt.validate_native_paths().or_str()?;
+    let receipt_path = store.path(arcade_link::ids::LOOK).or_str()?;
+    let mut document: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&receipt_path).or_str()?).or_str()?;
+    document["integration"]["autostart"] = serde_json::to_value(path).or_str()?;
+    document["updatedAt"] = arcade_link::manifest::now_rfc3339().into();
+    let bytes = serde_json::to_vec_pretty(&document).or_str()?;
+    arcade_link::paths::write_atomic(&receipt_path, &bytes, true).or_str()
+}
 
 pub fn install() -> Res<String> {
     let exe = super::launcher_path();
     let exe = exe.to_string_lossy();
-    reg(&[
-        "add",
-        RUN_KEY,
-        "/v",
-        "ArcadeLook",
-        "/d",
-        &format!("\"{exe}\" --service"),
-        "/f",
-    ])?;
+    set_autostart(true)?;
     for base in [
         r"HKCU\Software\Classes\*\shell\ArcadeLook",
         r"HKCU\Software\Classes\Directory\shell\ArcadeLook",
@@ -322,35 +422,47 @@ pub fn install() -> Res<String> {
 }
 
 pub fn autostart_enabled() -> bool {
-    arcade_link::process::command("reg")
-        .args(["query", RUN_KEY, "/v", "ArcadeLook"])
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    if receipt_autostart_path().is_some_and(|p| p.is_file()) {
+        return true;
+    }
+    if startup_shortcut_path().is_ok_and(|p| p.is_file()) {
+        return true;
+    }
+    legacy_run_enabled()
 }
 
 pub fn set_autostart(enabled: bool) -> Res<()> {
     if !enabled {
-        if autostart_enabled() {
-            reg(&["delete", RUN_KEY, "/v", "ArcadeLook", "/f"])?;
+        if let Some(p) = receipt_autostart_path() {
+            match std::fs::remove_file(&p) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(format!("remove {}: {e}", p.display()));
+                }
+                _ => {}
+            }
         }
+        if let Ok(p) = startup_shortcut_path() {
+            match std::fs::remove_file(&p) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(format!("remove {}: {e}", p.display()));
+                }
+                _ => {}
+            }
+        }
+        update_receipt_autostart(None)?;
+        remove_legacy_run();
         return Ok(());
     }
+    let shortcut = startup_shortcut_path()?;
     let exe = super::launcher_path();
-    reg(&[
-        "add",
-        RUN_KEY,
-        "/v",
-        "ArcadeLook",
-        "/d",
-        &format!("\"{}\" --service", exe.to_string_lossy()),
-        "/f",
-    ])
+    write_windows_shortcut(&shortcut, &exe, "--service")?;
+    update_receipt_autostart(Some(&shortcut))?;
+    remove_legacy_run();
+    Ok(())
 }
 
 pub fn uninstall() -> Res<String> {
-    let _ = reg(&["delete", RUN_KEY, "/v", "ArcadeLook", "/f"]);
+    let _ = set_autostart(false);
     let _ = reg(&["delete", r"HKCU\Software\Classes\*\shell\ArcadeLook", "/f"]);
     let _ = reg(&[
         "delete",
@@ -358,4 +470,27 @@ pub fn uninstall() -> Res<String> {
         "/f",
     ]);
     Ok("Removed Arcade Look autostart and context menu entries.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn startup_shortcut_lives_in_roaming_startup_folder() {
+        let p = startup_shortcut_path().expect("APPDATA should be set");
+        assert_eq!(p.file_name().and_then(|s| s.to_str()), Some("Arcade Look.lnk"));
+        assert!(p.ends_with(STARTUP_SHORTCUT_REL));
+    }
+
+    #[test]
+    fn write_windows_shortcut_creates_lnk_file() {
+        let dir = std::env::temp_dir().join(format!("arcade-look-lnk-test-{}", std::process::id()));
+        let lnk = dir.join("Arcade Look.lnk");
+        let exe = std::env::current_exe().expect("current_exe");
+        write_windows_shortcut(&lnk, &exe, "--service").expect("shortcut created");
+        assert!(lnk.is_file());
+        assert!(std::fs::metadata(&lnk).unwrap().len() > 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
