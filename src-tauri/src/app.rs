@@ -919,7 +919,10 @@ mod tests {
         migrate_webview_dir(&old, &new);
 
         assert!(!old.exists());
-        assert_eq!(std::fs::read(new.join("localstorage.dat")).unwrap(), b"volume=0.8");
+        assert_eq!(
+            std::fs::read(new.join("localstorage.dat")).unwrap(),
+            b"volume=0.8"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 

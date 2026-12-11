@@ -479,7 +479,10 @@ mod tests {
     #[test]
     fn startup_shortcut_lives_in_roaming_startup_folder() {
         let p = startup_shortcut_path().expect("APPDATA should be set");
-        assert_eq!(p.file_name().and_then(|s| s.to_str()), Some("Arcade Look.lnk"));
+        assert_eq!(
+            p.file_name().and_then(|s| s.to_str()),
+            Some("Arcade Look.lnk")
+        );
         assert!(p.ends_with(STARTUP_SHORTCUT_REL));
     }
 
