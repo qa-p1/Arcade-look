@@ -32,7 +32,7 @@ the path (logs must not leak what the user looked at).
 
 ## D5 - Settings window is wider than the kit's collapse breakpoint (LK-9)
 
-The kit collapses the sidebar to icons at <= 760 px, and the window opened at exactly 760. It now opens at 880x600 with
+The kit collapses the sidebar to icons at <= 760 px, and the window opened at exactly 760. It now opens at 880x660 with
 a minimum of 800x520, so labels always show; tabs use `aria-label` instead of native `title` tooltips. About says
 "Updates are managed by Arcade Tools" with "Open Tools" or, when Tools isn't installed, "Get Arcade Tools".
 

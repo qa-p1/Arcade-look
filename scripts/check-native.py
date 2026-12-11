@@ -260,7 +260,7 @@ try:
         wait_for(lambda: ready('settings'), 'Settings did not paint')
         if attempt == 0 and not (options.lifecycle_only or options.focus_only):
             native = evaluate("return await window.__TAURI_INTERNALS__.invoke('plugin:window|inner_size');", 'settings')
-            assert native == {'width': 880, 'height': 600}, native
+            assert native == {'width': 880, 'height': 660}, native
             for theme in ('light', 'dark'):
                 evaluate("await window.__TAURI_INTERNALS__.invoke('set_config', {patch: {theme: " + json.dumps(theme) + "}});", 'settings')
                 for factor in (1, 1.25):
