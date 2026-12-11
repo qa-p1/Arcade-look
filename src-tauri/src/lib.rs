@@ -256,6 +256,7 @@ pub fn run() {
                 handle.exit(0);
                 return Ok(());
             }
+            app::migrate_legacy_webview_dir();
             // Started from the menu, at login or by Tools, stderr goes nowhere:
             // keep it next to the settings instead.
             if let Err(error) =

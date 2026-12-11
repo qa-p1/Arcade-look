@@ -148,6 +148,32 @@ fn webview_data_dir() -> PathBuf {
         dirs.data.join("webview")
     }
 }
+
+#[cfg(windows)]
+fn migrate_webview_dir(old: &std::path::Path, new: &std::path::Path) {
+    if old == new || !old.exists() {
+        return;
+    }
+    if !new.exists() {
+        if let Some(parent) = new.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if std::fs::rename(old, new).is_ok() {
+            return;
+        }
+    }
+    let _ = std::fs::remove_dir_all(old);
+}
+
+/// Best-effort one-time move of the pre-1.1.4 Windows WebView2 folder out of
+/// roaming `%APPDATA%` into `%LOCALAPPDATA%` before any webview is created.
+pub fn migrate_legacy_webview_dir() {
+    #[cfg(windows)]
+    {
+        let dirs = arcade_link::paths::app_dirs(arcade_link::ids::LOOK);
+        migrate_webview_dir(&dirs.data.join("webview"), &dirs.cache.join("webview"));
+    }
+}
 pub const SETTINGS: &str = "settings";
 
 /// Ask the UI to preview `path` (or show the welcome screen for `None`).
@@ -878,5 +904,41 @@ mod tests {
         let file = Request::File("reopened.png".into());
         assert_eq!(frontend.request(file.clone()), None);
         assert_eq!(frontend.ready(), vec![file]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn migrate_webview_dir_moves_old_when_new_missing() {
+        let root = std::env::temp_dir().join(format!("arcade-look-wv-move-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old = root.join("roaming").join("webview");
+        let new = root.join("local").join("webview");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("localstorage.dat"), b"volume=0.8").unwrap();
+
+        migrate_webview_dir(&old, &new);
+
+        assert!(!old.exists());
+        assert_eq!(std::fs::read(new.join("localstorage.dat")).unwrap(), b"volume=0.8");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn migrate_webview_dir_removes_old_when_new_already_exists() {
+        let root = std::env::temp_dir().join(format!("arcade-look-wv-rm-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old = root.join("roaming").join("webview");
+        let new = root.join("local").join("webview");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(old.join("stale.dat"), b"old").unwrap();
+        std::fs::write(new.join("current.dat"), b"new").unwrap();
+
+        migrate_webview_dir(&old, &new);
+
+        assert!(!old.exists());
+        assert_eq!(std::fs::read(new.join("current.dat")).unwrap(), b"new");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
