@@ -13,7 +13,7 @@ use arcade_link::{
     PeerInfo,
 };
 use arcade_look_lib::config::Config;
-use arcade_look_lib::link_consumer::{file_content, me, page_content, Consumer};
+use arcade_look_lib::link_consumer::{file_content, me, page_content, Consumer, Offer};
 use serde_json::{json, Value};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -147,16 +147,21 @@ fn peers_first_later_missing_disabled_and_featured_limit() {
     }
     actions.push(json!({"id":"box.open","title":"More","accepts":["*"],"interactive":true}));
     fixture.start(json!(actions), false);
+    let menu = |offers: Vec<Offer>| offers.into_iter().filter(|o| o.menu).collect::<Vec<_>>();
     wait(|| {
         let _ = rx.recv_timeout(Duration::from_millis(10));
-        consumer.offers(&config, &content, false).len() == 4
+        menu(consumer.offers(&config, &content, false)).len() == 4
     });
     let fresh = Consumer::new(fixture.locations()).offers(&config, &content, false);
-    assert_eq!(fresh.len(), 4);
+    assert_eq!(menu(fresh.clone()).len(), 4);
     assert!(
-        fresh.iter().all(|o| o.action != "box.open"),
+        menu(fresh.clone()).iter().all(|o| o.action != "box.open"),
         "featured presets rank above More"
     );
+    // "Send to Box" stays available to the action bar past the menu's cap, and only there.
+    let quick: Vec<_> = fresh.iter().filter(|o| !o.menu).collect();
+    assert_eq!(quick.len(), 1);
+    assert_eq!(quick[0].action, "box.open");
     assert!(
         consumer
             .connected_peers(&config)

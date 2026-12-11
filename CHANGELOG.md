@@ -4,6 +4,18 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+### Added
+
+- **Send to Box and Add to Shelf in the title bar.** When Arcade Box or Arcade Shelf is installed, turned on under Connected apps and takes the file, the preview's title bar has a one-click button for it, next to Open with default app. They use the same Arcade Link handoff as the Actions menu (A), respect actions you hid, and stay hidden otherwise. "Send to Box" is there even when Box's own presets fill the menu's four places.
+- **Up and Down move through images.** On an image, ↑ and ↓ open the previous and next file in the folder, like ← and →, in the same window. Documents, code and media keep the arrow keys for scrolling and volume.
+
+### Changed
+
+- **The preview opens with Arcade's shared motion.** The content fades in and settles from 97 % in 160 ms as the window appears; switching files with the arrow keys stays instant and never replays it. With reduced motion turned on in the system settings, there is no animation.
+- **Space and Escape close at once.** The window hides first and the preview is freed after, so closing never waits for a large document or video to unload and never shows an emptied window.
+
 ## [1.1.4] - 2026-12-11
 
 ### Fixed

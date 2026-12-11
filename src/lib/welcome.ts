@@ -72,6 +72,7 @@ export function showHelp(root: HTMLElement, closeHelp: () => void): HTMLElement 
       [
         ['Space / Esc', 'Close the preview'],
         ['← / →', 'Previous / next file in the folder'],
+        ['↑ / ↓', 'Previous / next file, on images'],
         ['Backspace', 'Go back'],
         ['Enter', 'Open with default app'],
         ['Ctrl/⌘ R', 'Show in folder'],

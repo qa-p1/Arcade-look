@@ -619,6 +619,14 @@ button {
   align-items: center;
   gap: var(--sp-8);
 }
+.arcade-quick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.arcade-quick:empty {
+  display: none;
+}
 .arcade-menu {
   position: absolute;
   right: 0;

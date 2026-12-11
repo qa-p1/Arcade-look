@@ -44,7 +44,7 @@ Place plugin definitions in Look's plugins directory and restart Look to load th
 
 ## Use connected Arcade actions
 
-When a compatible peer is installed and enabled, press **A** or open the Actions button. Look can pass the current file (or the current PDF page for supported actions) to Box, Lens, Clipboard, Wheel or Shelf. Results returned by an action can open in Look. Configure peers and inspect their status in **Settings → Connected apps**. See [working with other Arcade apps](with-other-apps.md).
+When a compatible peer is installed and enabled, press **A** or open the Actions button. Look can pass the current file (or the current PDF page for supported actions) to Box, Lens, Clipboard, Wheel or Shelf. When Arcade Box or Arcade Shelf can take the file, the title bar also shows **Send to Box** and **Add to Shelf** buttons that hand it over in one click; they are hidden when those apps aren't installed, are turned off here, or don't take that kind of file. Results returned by an action can open in Look. Configure peers and inspect their status in **Settings → Connected apps**. See [working with other Arcade apps](with-other-apps.md).
 
 ## Change settings
 
