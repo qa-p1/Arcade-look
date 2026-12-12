@@ -14,6 +14,8 @@ interface Offer {
   reason: string | null;
   outbound: boolean;
   pdfPage: boolean;
+  /** False for an offer Link ranks below the menu's per-app cap, kept only for the action bar. */
+  menu?: boolean;
 }
 interface Progress {
   fraction?: number;
@@ -24,8 +26,18 @@ interface Result {
   message?: string;
 }
 
+/**
+ * The action bar's one-press handoffs: each is the owner app's own Link verb, shown only when Link offers it for
+ * this file (the app is installed, enabled, takes this kind and the user hasn't hidden it).
+ */
+const QUICK: { app: string; action: string; label: string; done: string }[] = [
+  { app: 'arcade.box', action: 'box.open', label: 'Send to Box', done: 'Sent to Arcade Box' },
+  { app: 'arcade.shelf', action: 'shelf.add', label: 'Add to Shelf', done: 'Added to Shelf' },
+];
+
 export class ActionsStrip {
   private root = h('div.arcade-actions');
+  private quick = h('div.arcade-quick');
   private button = h(
     'button.btn.ghost.icon-only',
     {
@@ -55,7 +67,7 @@ export class ActionsStrip {
     private open: (path: string) => Promise<void>,
     private toast: (message: string) => void,
   ) {
-    this.root.append(this.button, this.menu, this.chip);
+    this.root.append(this.quick, this.button, this.menu, this.chip);
     this.button.addEventListener('click', () => this.toggle());
     this.root.addEventListener('keydown', (e) => {
       if (!this.closed && /^[1-9]$/.test(e.key)) {
@@ -81,7 +93,8 @@ export class ActionsStrip {
     document.addEventListener('pointerdown', this.outside);
   }
 
-  async update(info: FileInfo | null, viewer: Mounted | null) {
+  /** `keep`: the next file is loading, so leave the bar's buttons in place (inert) instead of removing them. */
+  async update(info: FileInfo | null, viewer: Mounted | null, keep = false) {
     const generation = ++this.generation;
     const changedFile = this.info?.path !== info?.path;
     this.info = info;
@@ -89,7 +102,9 @@ export class ActionsStrip {
     if (changedFile || !info) {
       this.close();
       this.offers = [];
-      this.render();
+      // Arrowing to the next file keeps the bar's buttons until its offers arrive, so the title bar doesn't
+      // flicker; a press in between still acts on the file now shown, and Link checks it again.
+      this.render(!!info || keep);
     }
     if (!info) return;
     try {
@@ -101,15 +116,20 @@ export class ActionsStrip {
       this.offers = offers;
       this.render();
     } catch (e) {
-      if (generation === this.generation) this.toast("Couldn't load connected actions. Try again.");
+      if (generation === this.generation) {
+        this.render();
+        this.toast("Couldn't load connected actions. Try again.");
+      }
       void invoke('log', { level: 'error', message: errorMessage(e) });
     }
   }
 
-  private render() {
+  private render(keepQuick = false) {
     this.menu.replaceChildren();
+    if (!keepQuick) this.renderQuick();
     const info = this.info;
-    for (const [index, offer] of this.offers.entries()) {
+    const listed = this.offers.filter((offer) => offer.menu !== false);
+    for (const [index, offer] of listed.entries()) {
       const reason = offer.reason;
       const title = offer.title + (offer.outbound ? ' ↗' : '');
       const payload = `${info?.name} · ${bytes(info?.size)}`;
@@ -130,12 +150,38 @@ export class ActionsStrip {
       button.addEventListener('click', () => void this.run(offer));
       this.menu.append(button);
     }
-    if (!this.offers.length)
+    if (!listed.length)
       this.menu.append(h('div.empty-state', h('p', 'No connected apps can take this file')));
-    this.button.hidden = !this.info;
-    if (this.info || this.pending) {
+    this.button.hidden = !this.info && !keepQuick;
+    if (this.info || this.pending || (keepQuick && this.root.isConnected)) {
       if (!this.root.parentElement) this.host.prepend(this.root);
     } else this.root.remove();
+  }
+
+  private renderQuick() {
+    this.quick.replaceChildren();
+    if (!this.info) return;
+    for (const quick of QUICK) {
+      const offer = this.offers.find(
+        (o) => o.app === quick.app && o.action === quick.action && !o.reason && !o.pdfPage,
+      );
+      if (!offer) continue;
+      const button = h(
+        'button.btn.ghost.icon-only.arcade-quick-btn',
+        {
+          type: 'button',
+          title: quick.label,
+          'aria-label': quick.label,
+          disabled: this.pending,
+        },
+        arcadeGlyph(quick.app),
+      );
+      button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        void this.run(offer, quick.done);
+      });
+      this.quick.append(button);
+    }
   }
 
   toggle(): boolean {
@@ -155,7 +201,7 @@ export class ActionsStrip {
     return open;
   }
 
-  private async run(offer: Offer) {
+  private async run(offer: Offer, done: string | null = null) {
     if (this.pending || offer.reason || !this.info) return;
     const info = this.info;
     const viewer = this.viewer;
@@ -215,6 +261,7 @@ export class ActionsStrip {
       const path = output?.path ?? output?.paths?.[0];
       if (offer.app === 'arcade.box' && path) await this.open(path);
       else if (result.message) this.toast(result.message);
+      else if (done) this.toast(done);
     } catch (e) {
       this.toast("Couldn't finish the connected action. Try again.");
       void invoke('log', { level: 'error', message: errorMessage(e) });

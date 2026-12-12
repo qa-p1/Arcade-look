@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "arcade-look"
-version = "1.1.4"
+version = "1.2.0"
 dependencies = [
  "arcade-link",
  "base64 0.23.1",

@@ -14,6 +14,17 @@ import { mountChain, preload } from './viewers/registry';
 import type { Mounted, ToolItem, ViewCtx } from './viewers/types';
 
 const SWAP_GRACE_MS = 180;
+/** Arcade's shared entrance (motion spec v2): content fades and settles from 97 %, never the OS window. */
+const ENTER_MS = 160;
+const ENTER_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** Kinds with nothing to scroll by arrow keys, so Up/Down step through the folder like Left/Right. */
+const ARROW_BROWSE: ReadonlySet<string> = new Set([
+  'image',
+  'image-decode',
+  'image-raw',
+  'image-psd',
+  'svg',
+]);
 
 export class App {
   private boot!: Bootstrap;
@@ -318,7 +329,7 @@ export class App {
       this.future = [];
     }
     this.current = info;
-    void this.strip?.update(null, null);
+    void this.strip?.update(null, null, true);
     this.missing = inspectError;
     this.status = '';
     this.details = [];
@@ -385,7 +396,22 @@ export class App {
     this.trace('revealing window');
     // Note: no requestAnimationFrame here; WebKit doesn't run it while the window is hidden.
     this.shown = true;
-    await api.showWindow();
+    const shown = api.showWindow();
+    this.enter();
+    await shown;
+  }
+
+  /** The entrance, once per showing. Purely visual: the content is already mounted and keys work at once. */
+  private enter() {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof this.root.animate !== 'function') return;
+    this.root.animate(
+      [
+        { opacity: 0, transform: 'scale(0.97)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: ENTER_MS, easing: ENTER_EASE },
+    );
   }
 
   private makeCtx(
@@ -522,9 +548,16 @@ export class App {
     this.closeHelp();
   }
 
+  /** Hide first, then free the preview: the window goes at once and never shows an emptied stage. */
   close() {
-    this.teardown();
-    void api.hideWindow();
+    const gen = this.gen;
+    void api
+      .hideWindow()
+      .catch(() => {})
+      .finally(() => {
+        // A file opened again while the hide was on its way keeps its new preview.
+        if (gen === this.gen) this.teardown();
+      });
   }
 
   // ------------------------------------------------------------------ actions
@@ -841,6 +874,14 @@ export class App {
         if (plain) {
           e.preventDefault();
           void this.navigate(k === 'ArrowLeft' ? -1 : 1);
+        }
+        break;
+      case 'ArrowUp':
+      case 'ArrowDown':
+        // Documents keep the arrow keys for scrolling; images have nothing to scroll.
+        if (plain && !e.shiftKey && this.current && ARROW_BROWSE.has(this.current.kind)) {
+          e.preventDefault();
+          void this.navigate(k === 'ArrowUp' ? -1 : 1);
         }
         break;
       case 'Backspace':

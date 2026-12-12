@@ -274,6 +274,143 @@ test('LK-4: counts are singular for one and an empty file says so', async (page)
   assert.equal(await page.getByText('1 line', { exact: false }).count(), 0, 'an empty file claims a line');
 });
 
+// Quick Look feel: arrows move through the folder in the same window, Space hides before anything is torn down,
+// the window enters with the shared motion (160 ms, scale 0.97) once per showing, and reduced motion turns it off.
+const navigations = (page) => page.evaluate(() => window.__mock.calls.filter(([n]) => n === 'navigate_external').map(([, a]) => a.delta));
+const image = { name: 'photo.png', ext: 'png', kind: 'image', format: 'png', size: 4000, mime: 'image/png' };
+
+test('Up and Down step through images like Left and Right', async (page) => {
+  await open(page);
+  await preview(page, image);
+  await settle(page);
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) await page.keyboard.press(key);
+  await settle(page);
+  assert.deepEqual(await navigations(page), [1, -1, 1, -1]);
+});
+
+test('Up and Down keep scrolling a document; Left and Right still change file', async (page) => {
+  await open(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await settle(page);
+  assert.deepEqual(await navigations(page), [], 'Up/Down left a scrolling document');
+  await page.keyboard.press('ArrowRight');
+  await settle(page);
+  assert.deepEqual(await navigations(page), [1]);
+});
+
+test('Arrowing to the next file reuses the window: no second entrance, no hide', async (page) => {
+  await page.addInitScript(() => {
+    window.__entrances = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.id === 'app') window.__entrances.push(options);
+      return animate.call(this, frames, options);
+    };
+  });
+  await open(page);
+  await page.evaluate(() => {
+    window.__mock.neighbor = ({ delta }) => (delta === 1 ? '/fixtures/next.md' : null);
+    window.__mock.inspectPatch = { name: 'next.md' };
+  });
+  await settle(page);
+  const entrances = await page.evaluate(() => window.__entrances.length);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.title.startsWith('next.md'));
+  assert.equal(await page.evaluate(() => window.__entrances.length), entrances, 'switching files animated the window again');
+  assert.equal(await hidden(page), 0, 'switching files hid the window');
+});
+
+test('The preview enters with the shared motion once per showing', async (page) => {
+  await page.addInitScript(() => {
+    window.__entrances = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.id === 'app') window.__entrances.push({ frames, options });
+      return animate.call(this, frames, options);
+    };
+  });
+  await open(page);
+  const entrances = await page.evaluate(() => window.__entrances);
+  assert.equal(entrances.length, 1, `expected one entrance, got ${JSON.stringify(entrances)}`);
+  const [{ frames, options }] = entrances;
+  assert.equal(options.duration, 160);
+  assert.equal(options.easing, 'cubic-bezier(0.23, 1, 0.32, 1)');
+  assert.equal(frames[0].opacity, 0);
+  assert.equal(frames[0].transform, 'scale(0.97)');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__mock.calls.some(([n]) => n === 'hide_window'));
+  await page.evaluate(() => window.__mock.send('hidden', null));
+  await page.evaluate(() => window.__mock.send('open', '/fixtures/again.md'));
+  await page.waitForFunction(() => window.__entrances.length === 2);
+});
+
+test('Reduced motion: the preview appears with no entrance animation', async (page) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.__entrances = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      if (this.id === 'app') window.__entrances++;
+      return animate.apply(this, args);
+    };
+  });
+  await open(page);
+  assert.equal(await page.evaluate(() => window.__entrances), 0);
+});
+
+test('Space hides the window before the preview is torn down', async (page) => {
+  await open(page);
+  await page.evaluate(() => {
+    const invoke = window.__TAURI_INTERNALS__.invoke;
+    window.__TAURI_INTERNALS__.invoke = function (command, args) {
+      if (command === 'hide_window') window.__stageAtHide = document.querySelector('.stage').childElementCount;
+      return invoke.call(this, command, args);
+    };
+  });
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__stageAtHide !== undefined);
+  assert.ok(await page.evaluate(() => window.__stageAtHide) > 0, 'the preview was cleared while the window was still on screen');
+  await page.waitForFunction(() => document.querySelector('.stage').childElementCount === 0);
+});
+
+// Action bar: Send to Box and Add to Shelf come from Link's offers (the owner apps' own verbs) and show only when
+// those apps are installed and take this file; the menu stays Link's capped list.
+const boxOpen = { app: 'arcade.box', action: 'box.open', title: 'More in Arcade Box…', reason: null, outbound: false, pdfPage: false, menu: false };
+const shelfAdd = { app: 'arcade.shelf', action: 'shelf.add', title: 'Add to Shelf', reason: null, outbound: false, pdfPage: false, menu: true };
+
+test('Action bar: Send to Box and Add to Shelf hand the file to their apps', async (page) => {
+  await open(page, { actions: [offer, shelfAdd, boxOpen] });
+  const send = page.getByRole('button', { name: 'Send to Box', exact: true });
+  const add = page.getByRole('button', { name: 'Add to Shelf', exact: true });
+  await send.waitFor({ state: 'visible' });
+  await add.waitFor({ state: 'visible' });
+  await page.evaluate(() => { window.__mock.invokeResult = { outputs: [], message: 'Added to Shelf' }; });
+  await add.click();
+  await page.waitForFunction(() => window.__mock.calls.some(([n]) => n === 'link_invoke'));
+  const call = await page.evaluate(() => window.__mock.calls.find(([n]) => n === 'link_invoke')[1]);
+  assert.equal(call.appId, 'arcade.shelf');
+  assert.equal(call.actionId, 'shelf.add');
+  await page.locator('.toast').getByText('Added to Shelf').waitFor({ state: 'visible' });
+  await send.click();
+  await page.waitForFunction(() => window.__mock.calls.filter(([n]) => n === 'link_invoke').length === 2);
+  const second = await page.evaluate(() => window.__mock.calls.filter(([n]) => n === 'link_invoke')[1][1]);
+  assert.deepEqual([second.appId, second.actionId], ['arcade.box', 'box.open']);
+  // The menu keeps Link's list: an offer kept only for the bar is not added to it.
+  await page.keyboard.press('a');
+  await page.locator('.arcade-menu').waitFor({ state: 'visible' });
+  const titles = await page.locator('.arcade-menu .arcade-offer-title').allTextContents();
+  assert.deepEqual(titles, ['Open in Box', 'Add to Shelf']);
+});
+
+test('Action bar: no Box or Shelf buttons when they are not installed or cannot take the file', async (page) => {
+  await open(page, { actions: [offer, { ...shelfAdd, reason: 'Too large for Arcade Shelf' }] });
+  await page.locator('.arcade-actions').waitFor({ state: 'attached' });
+  await settle(page);
+  assert.equal(await page.getByRole('button', { name: 'Send to Box', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Add to Shelf', exact: true }).count(), 0);
+});
+
 let failures = 0;
 for (const { name, fn, known } of tests) {
   const page = await browser.newPage({ viewport: { width: 1040, height: 720 } });

@@ -90,6 +90,7 @@ export function showHelp(root: HTMLElement, closeHelp: () => void): HTMLElement 
         ['0', 'Fit / reset zoom'],
         ['1', 'Actual size'],
         ['R', 'Rotate image'],
+        ['↑ / ↓', 'Previous / next image'],
         ['W', 'Toggle line wrap'],
       ],
     ],

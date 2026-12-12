@@ -43,6 +43,8 @@
 | Fit the image to the window | 0 | 0 | 0 |
 | Show the image at actual size | 1 | 1 | 1 |
 | Rotate the image | R | R | R |
+| Open the previous file in the folder | ↑ | ↑ | ↑ |
+| Open the next file in the folder | ↓ | ↓ | ↓ |
 
 ## PDF viewer
 

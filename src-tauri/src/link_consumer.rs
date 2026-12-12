@@ -28,6 +28,9 @@ use crate::util::{blocking, Res};
 const CLIPBOARD_LIMIT: u64 = 16 << 20;
 /// Entries one app may add to the strip (Box alone offers dozens for an image).
 const PER_APP: usize = 4;
+/// Owner verbs the preview's action bar offers as one-press buttons ("Send to Box", "Add to Shelf"). Link still
+/// decides whether each is offered for the file; these are kept past [`PER_APP`], outside the menu.
+const QUICK: [(&str, &str); 2] = [(ids::BOX, "box.open"), (ids::SHELF, "shelf.add")];
 const JOB_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 type Change = Arc<dyn Fn() + Send + Sync>;
 type LiveActions = HashMap<String, (String, Vec<Action>)>;
@@ -50,6 +53,8 @@ pub struct Offer {
     pub reason: Option<String>,
     pub outbound: bool,
     pub pdf_page: bool,
+    /// Listed in the actions menu. False for a [`QUICK`] verb past the per-app cap, kept for the action bar.
+    pub menu: bool,
 }
 
 #[derive(Serialize)]
@@ -283,10 +288,17 @@ impl Consumer {
                     Err(_) => continue,
                 };
                 let shown = per_app.entry(offer.app.clone()).or_default();
-                if *shown >= PER_APP {
+                let menu = *shown < PER_APP;
+                let quick = !is_page
+                    && QUICK
+                        .iter()
+                        .any(|&(app, verb)| offer.app == app && offer.action == verb);
+                if !menu && !quick {
                     continue;
                 }
-                *shown += 1;
+                if menu {
+                    *shown += 1;
+                }
                 out.push(Offer {
                     app: offer.app,
                     action: offer.action,
@@ -297,6 +309,7 @@ impl Consumer {
                         || action.has_effect("network")
                         || action.privacy != "local",
                     pdf_page: is_page,
+                    menu,
                 });
             }
         }
