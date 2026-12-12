@@ -127,7 +127,7 @@ pub struct Config {
     pub schema: u32,
     /// "system" | "light" | "dark"
     pub theme: String,
-    /// Minutes before a non-resident process exits (0 = never). Webviews release after 30 s.
+    /// Minutes before a non-resident process exits (0 = never). Webviews release after 60 s.
     pub idle_minutes: u64,
     /// Keep the service resident after its windows close.
     pub keep_ready: bool,

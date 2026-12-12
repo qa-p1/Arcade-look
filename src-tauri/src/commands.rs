@@ -333,6 +333,8 @@ pub struct Bootstrap {
     media_base: Option<String>,
     integration: Vec<(String, bool)>,
     shortcut_supported: bool,
+    /// The "What's new" card to show once (after an update to a new minor version), else null.
+    whats_new: Option<crate::whatsnew::Card>,
 }
 
 #[tauri::command]
@@ -353,6 +355,20 @@ pub fn bootstrap(state: State<'_, app::AppState>) -> Bootstrap {
         media_base: crate::mediaserver::base(),
         integration: crate::integration::status(),
         shortcut_supported: crate::integration::shortcut_supported(),
+        whats_new: state
+            .whats_new
+            .lock()
+            .map(|card| card.clone())
+            .unwrap_or(None),
+    }
+}
+
+/// The page has shown the "What's new" card: remember the version so it never shows again.
+#[tauri::command]
+pub fn whats_new_seen(state: State<'_, app::AppState>) {
+    let card = state.whats_new.lock().ok().and_then(|mut card| card.take());
+    if let Some(card) = card {
+        crate::whatsnew::record(&crate::config::dir(), &card.version);
     }
 }
 

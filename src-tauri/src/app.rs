@@ -32,9 +32,10 @@ pub enum Request {
     File(PathBuf),
 }
 
-// Thirty seconds keeps repeated Space previews warm while promptly releasing expensive
-// WebKit/WebView2 processes after browsing stops (SPEC §17.5), even with idleMinutes = 0.
-const WEBVIEW_IDLE_RELEASE: Duration = Duration::from_secs(30);
+// Sixty seconds (the suite's warm-surface grace, PERF-3) keeps a burst of Space previews instant while
+// still releasing expensive WebKit/WebView2 processes after browsing stops (SPEC §17.5), even with
+// idleMinutes = 0. Idle memory, measured after the release, is unchanged.
+const WEBVIEW_IDLE_RELEASE: Duration = Duration::from_secs(60);
 
 #[derive(Default)]
 struct FrontendState {
@@ -101,6 +102,12 @@ pub struct AppState {
     /// Link tray-host worker. Dropping it restores the app's own icon.
     pub tray_watcher: Mutex<Option<arcade_link::trayhost::TrayHostWatcher>>,
     pub tray_state: Mutex<arcade_link::trayhost::TrayState>,
+    /// When the request the hidden window is about to answer arrived (PERF-3).
+    requested_at: Mutex<Option<Instant>>,
+    /// Request-to-first-frame times of the last 20 showings (`app.status`'s `firstFrameMs`).
+    pub first_frame: Mutex<crate::firstframe::FirstFrameStats>,
+    /// The "What's new" card this run still has to show once (after a minor update).
+    pub whats_new: Mutex<Option<crate::whatsnew::Card>>,
 }
 
 impl AppState {
@@ -121,7 +128,18 @@ impl AppState {
             settings_changes: Mutex::new(()),
             tray_watcher: Mutex::new(None),
             tray_state: Mutex::new(arcade_link::trayhost::TrayState::None),
+            requested_at: Mutex::new(None),
+            first_frame: Mutex::new(crate::firstframe::FirstFrameStats::default()),
+            whats_new: Mutex::new(None),
         }
+    }
+
+    /// `status.firstFrameMs` for `app.status` and `--status`.
+    pub fn first_frame_json(&self) -> serde_json::Value {
+        self.first_frame
+            .lock()
+            .map(|stats| stats.to_json())
+            .unwrap_or_else(|e| e.into_inner().to_json())
     }
 
     pub fn config(&self) -> Config {
@@ -178,8 +196,20 @@ pub const SETTINGS: &str = "settings";
 
 /// Ask the UI to preview `path` (or show the welcome screen for `None`).
 pub fn open(app: &AppHandle, path: Option<PathBuf>, source: Source) {
+    open_at(app, path, source, Instant::now());
+}
+
+/// [`open`] for a request that reached Look at `requested` (a global shortcut press before the file
+/// manager was asked for its selection), so the first-frame time starts at the key press.
+pub fn open_at(app: &AppHandle, path: Option<PathBuf>, source: Source, requested: Instant) {
     crate::dbg_log!("open {path:?} from {source:?}");
     let state = app.state::<AppState>();
+    // Only a hidden window has a first frame to measure; the newest request is the one it answers.
+    if !state.is_visible() {
+        if let Ok(mut at) = state.requested_at.lock() {
+            *at = Some(requested);
+        }
+    }
     if let Ok(mut s) = state.source.lock() {
         *s = source;
     }
@@ -573,6 +603,16 @@ pub fn show(app: &AppHandle) {
     drop(frontend);
     let was_visible = state.visible.swap(true, Ordering::SeqCst);
     if !was_visible {
+        // The page calls this once the preview has painted: the end of PERF-3's measure.
+        let requested = state.requested_at.lock().ok().and_then(|mut at| at.take());
+        if let Some(requested) = requested {
+            let ms = state
+                .first_frame
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .record_since(requested);
+            crate::dbg_log!("first frame {ms} ms after the request");
+        }
         let (_width, _height) = place_on_cursor_monitor(app, &w);
         crate::window_geometry::place(app, &w);
         #[cfg(target_os = "linux")]
@@ -639,6 +679,9 @@ pub fn hide(app: &AppHandle) {
         crate::window_geometry::remember(&w);
         let _ = w.hide();
         let _ = app.emit_to(MAIN, "hidden", ());
+    }
+    if let Ok(mut at) = state.requested_at.lock() {
+        *at = None;
     }
     // A preview still loading when the user closed it must not pop up afterwards.
     let since = Instant::now();

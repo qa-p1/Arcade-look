@@ -6,6 +6,7 @@ pub mod cli;
 pub mod commands;
 pub mod config;
 pub mod detect;
+pub mod firstframe;
 pub mod font;
 pub mod fsx;
 pub mod identity;
@@ -29,6 +30,7 @@ pub mod table;
 pub mod text;
 pub mod tray;
 pub mod util;
+pub mod whatsnew;
 pub mod window_geometry;
 pub mod xml;
 
@@ -143,7 +145,10 @@ pub fn run() {
     gtk::glib::set_prgname(Some(crate::identity::DESKTOP_ID));
     tray::wait_for_predecessor();
     std::thread::spawn(util::clean_temp);
+    // Read before the settings file is created: no file means a first install, which gets no "What's new".
+    let existing_user = config::config_path().exists();
     let config = config::load();
+    let whats_new = whatsnew::check(existing_user);
     let plugins = plugins::load_all(config.plugins);
     let start_args = args.clone();
     // Native shortcut registration is also needed when a shortcut is set later from Settings.
@@ -198,6 +203,7 @@ pub fn run() {
             commands::bootstrap,
             commands::open_settings,
             commands::open_welcome,
+            commands::whats_new_seen,
             commands::list_plugins,
             commands::about_info,
             commands::diagnostics,
@@ -255,6 +261,9 @@ pub fn run() {
             if start_args.quit {
                 handle.exit(0);
                 return Ok(());
+            }
+            if let Ok(mut card) = handle.state::<app::AppState>().whats_new.lock() {
+                *card = whats_new;
             }
             app::migrate_legacy_webview_dir();
             // Started from the menu, at login or by Tools, stderr goes nowhere:

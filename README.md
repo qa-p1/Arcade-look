@@ -51,7 +51,7 @@ See [Install and start Arcade Look](docs/user/getting-started.md).
 - **Browse folders:** a folder opens as a grid; Back/Forward history and Left/Right to move between files.
 - **Fallback:** if a format has no viewer or its decoder fails, Look shows a file information card and a hex view.
 - **Plugins:** command plugins turn a CLI into a previewer; script plugins are ES modules that render into the preview pane. Examples in [examples/plugins](examples/plugins) (LibreOffice, Pandoc, ffmpeg transcoding fallback, SQLite schema, color palettes); reference in [docs/dev/plugins.md](docs/dev/plugins.md).
-- **Fast:** after you close a preview the window stays warm so the next one is instant; after 30 seconds hidden, the web view is released.
+- **Fast:** after you close a preview the window stays warm so the next one is instant; after 60 seconds hidden, the web view is released.
 
 More in [Preview, browse and extend files](docs/user/features.md).
 
@@ -167,7 +167,7 @@ Open the current log folder or copy diagnostics in **Settings → About**. Logs 
 }
 ```
 
-Once hidden for 30 seconds, the web view is released, even when `idleMinutes` is 0. Closing Settings destroys its WebView immediately. Window close/hide and memory cleanup never restart Look: the same Rust process keeps serving Link without a WebView. Use **Restart Arcade Look** or `--restart` for an explicit restart. Start-at-login, the tray, the Windows Explorer hook and global shortcuts keep it running; if none of them is needed, it exits after `idleMinutes` (0 disables automatic exit), and other Arcade apps start it again when they need it. The final ecosystem benchmark measured about 74.5 MiB for Look at its three-second idle sample; it did not measure the post-timeout state separately.
+Once hidden for 60 seconds, the web view is released, even when `idleMinutes` is 0. Closing Settings destroys its WebView immediately. Window close/hide and memory cleanup never restart Look: the same Rust process keeps serving Link without a WebView. Use **Restart Arcade Look** or `--restart` for an explicit restart. Start-at-login, the tray, the Windows Explorer hook and global shortcuts keep it running; if none of them is needed, it exits after `idleMinutes` (0 disables automatic exit), and other Arcade apps start it again when they need it. The final ecosystem benchmark measured about 74.5 MiB for Look at its three-second idle sample; it did not measure the post-timeout state separately.
 
 Arcade Tools can export and import Look's settings: theme, idle minutes, global shortcut, text and highlight limits, autoplay and show hidden files. Imports are validated, the current settings are backed up, and they apply live. Nothing outside that list is exported. Look does not keep a clipboard history.
 

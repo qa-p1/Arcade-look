@@ -213,6 +213,14 @@ pub fn inspect(path: &Path) -> Result<Value, LinkError> {
     Ok(data)
 }
 
+/// Suite events: Look's own global shortcut (`id`, as in the manifest's `shortcuts`) fired. Link 1.4 tells
+/// `app.event` subscribers `{event: "shortcut.used", data: {text: id}}` (Tools' first-run tour waits for it) and lists
+/// the event in the manifest; the Link this build is pinned to (1.1) can't send app events yet, so until the pin
+/// reaches 1.4 this only logs, and nothing else changes.
+pub fn shortcut_used(_app: &AppHandle, id: &str) {
+    crate::dbg_log!("shortcut used: {id}");
+}
+
 fn on_main(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) -> Result<(), LinkError> {
     let handle = app.clone();
     app.run_on_main_thread(move || f(&handle))
@@ -262,9 +270,16 @@ impl Handler for LookHandler {
     }
 
     fn status(&self) -> Value {
+        // PERF-3: request-to-first-frame of the last 20 showings (one-shot mode has no window).
+        let first_frame = self
+            .app
+            .as_ref()
+            .map(|app| app.state::<crate::app::AppState>().first_frame_json())
+            .unwrap_or_else(|| crate::firstframe::FirstFrameStats::default().to_json());
         json!({
             "mode": if self.background { "background" } else { "foreground" },
             "tray": self.app.as_ref().map(crate::tray::status).unwrap_or("none"),
+            "firstFrameMs": first_frame,
         })
     }
     fn describe(&self) -> Vec<Action> {

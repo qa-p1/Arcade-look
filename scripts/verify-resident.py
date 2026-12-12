@@ -180,7 +180,7 @@ def main():
                         assert pid() == original, 'Preview cleanup changed resident PID'
                         assert child.poll() in (None, 0), f'launcher exited {child.returncode}'
                         return not renderers(original)
-                    wait(preview_released, 'preview renderer released after normal 30s delay', seconds=45)
+                    wait(preview_released, 'preview renderer released after normal 60s delay', seconds=75)
                     wait(lambda: not network_processes(original), 'released preview ends the network process', seconds=10)
                     print(f'Preview: PID {original} stable, 0 renderers and network processes, group PSS {memory(original)} MiB', flush=True)
                 run('--restart')

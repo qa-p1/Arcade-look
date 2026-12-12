@@ -202,6 +202,21 @@ pub fn print_status() {
         arcade_link::AppState::Running { version } => Some(version),
         _ => None,
     };
+    // PERF-3: the running app's first-frame times; null when it isn't running or doesn't answer.
+    let first_frame = running
+        .as_ref()
+        .and_then(|_| {
+            arcade_link::client::Client::connect_with(
+                &locations,
+                arcade_link::ids::LOOK,
+                &peer,
+                std::time::Duration::from_millis(500),
+            )
+            .ok()
+        })
+        .and_then(|mut client| client.status().ok())
+        .and_then(|status| status.pointer("/status/firstFrameMs").cloned())
+        .unwrap_or(serde_json::Value::Null);
     let link = registry
         .get(arcade_link::ids::LOOK)
         .map_or("unregistered", |manifest| {
@@ -213,7 +228,7 @@ pub fn print_status() {
         });
     println!(
         "{}",
-        serde_json::json!({"app": arcade_link::ids::LOOK, "version": env!("CARGO_PKG_VERSION"), "running": running.is_some(), "runningVersion": running, "link": link})
+        serde_json::json!({"app": arcade_link::ids::LOOK, "version": env!("CARGO_PKG_VERSION"), "running": running.is_some(), "runningVersion": running, "link": link, "firstFrameMs": first_frame})
     );
 }
 

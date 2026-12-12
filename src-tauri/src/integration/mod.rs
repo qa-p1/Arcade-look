@@ -208,6 +208,9 @@ fn on_global_shortcut(app: &AppHandle) {
     if SHORTCUT_RECORDING.load(Ordering::SeqCst) {
         return;
     }
+    // PERF-3 starts at the key press, before the file manager is asked for its selection.
+    let pressed = std::time::Instant::now();
+    crate::link::shortcut_used(app, "preview-selection");
     let state = app.state::<AppState>();
     match file_manager_selection() {
         Some((path, source)) => {
@@ -215,14 +218,15 @@ fn on_global_shortcut(app: &AppHandle) {
             if same && state.is_visible() {
                 app::hide(app);
             } else {
-                app::open(app, Some(path), source);
+                app::open_at(app, Some(path), source, pressed);
             }
         }
         None if state.is_visible() => app::hide(app),
-        None => app::open(
+        None => app::open_at(
             app,
             state.current.lock().ok().and_then(|c| c.clone()),
             Source::Local,
+            pressed,
         ),
     }
 }

@@ -284,12 +284,22 @@ try:
         assert_resident(resident_pid)
 
     # Exercise actual hide timers and cold reopening beyond the former tenth-
-    # release restart threshold. Only the test binary shortens the 30s timer;
+    # release restart threshold. Only the test binary shortens the 60s timer;
     # the production release path still uses its normal delay.
     note = SANDBOX / 'resident-lifecycle.md'
     note.write_text('# Resident lifecycle\nThe same background process stays available.\n')
     second(note)
     wait_for(lambda: ready('main'), 'Preview did not paint before focus test')
+
+    # PERF-3: every showing so far is a request-to-first-frame sample in `--status` (and `app.status`). Xvfb times
+    # are a regression guard only; the 100 ms budget is judged on a real desk.
+    def first_frame():
+        result = subprocess.run([str(exe), '--status'], env=env, text=True, capture_output=True, timeout=30)
+        lines = result.stdout.strip().splitlines()
+        frame = (json.loads(lines[-1]).get('firstFrameMs') if lines else None) or {}
+        return frame if frame.get('samples', 0) >= 1 and isinstance(frame.get('p95'), int) else None
+    frame = wait_for(first_frame, '--status did not report firstFrameMs after a preview', seconds=10)
+    print(f"First frame (Xvfb): last {frame['last']} ms, p95 {frame['p95']} ms over {frame['samples']} showings", flush=True)
     preview_window = subprocess.check_output(['xdotool', 'search', '--onlyvisible', '--pid', str(resident_pid)], env=env, text=True).splitlines()[-1]
     subprocess.run(['xdotool', 'windowfocus', '--sync', preview_window], env=env, check=True)
     wait_for(lambda: evaluate('return document.hasFocus();'), 'Preview never gained focus')
