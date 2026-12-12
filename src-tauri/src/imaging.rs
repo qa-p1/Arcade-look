@@ -116,8 +116,53 @@ pub fn render(path: &Path, kind: &str, max: u32) -> Res<(String, Vec<u8>)> {
     }
 }
 
+/// Files above this size get no thumbnail (`look.inspect`'s preview stays bounded in time and memory).
+pub const THUMBNAIL_MAX_BYTES: u64 = 64 << 20;
+/// Images with more pixels than this get no thumbnail.
+pub const THUMBNAIL_MAX_PIXELS: u64 = 50_000_000;
+
+/// A PNG at most `max` pixels on its longer side, for another app's preview pane (`look.inspect`'s `thumbnail`).
+/// `kind` is `raw`, `psd` or anything else (decoded with `image`). `Ok(None)` when the file is too big to decode
+/// quickly; errors when it can't be decoded. Unlike [`render`], decoding keeps `image`'s default memory limits.
+pub fn thumbnail(path: &Path, kind: &str, max: u32) -> Res<Option<Vec<u8>>> {
+    let bytes = std::fs::metadata(path).or_str()?.len();
+    if bytes > THUMBNAIL_MAX_BYTES {
+        return Ok(None);
+    }
+    let decoded = match kind {
+        "raw" => {
+            let jpeg = raw_preview(path)?;
+            image::load_from_memory(&jpeg).ctx("Couldn't decode the embedded preview")?
+        }
+        "psd" => {
+            let header = psd_header(path)?;
+            if u64::from(header.width) * u64::from(header.height) > THUMBNAIL_MAX_PIXELS {
+                return Ok(None);
+            }
+            psd_composite(path)?
+        }
+        _ => {
+            if let Ok(size) = imagesize::size(path) {
+                if (size.width as u64).saturating_mul(size.height as u64) > THUMBNAIL_MAX_PIXELS {
+                    return Ok(None);
+                }
+            }
+            image::ImageReader::open(path)
+                .or_str()?
+                .with_guessed_format()
+                .or_str()?
+                .decode()
+                .ctx("Couldn't decode image")?
+        }
+    };
+    encode_png_fit(decoded, max.max(1)).map(|(_, png)| Some(png))
+}
+
 fn encode_png(img: image::DynamicImage, max: u32) -> Res<(String, Vec<u8>)> {
-    let max = max.clamp(256, 8192);
+    encode_png_fit(img, max.clamp(256, 8192))
+}
+
+fn encode_png_fit(img: image::DynamicImage, max: u32) -> Res<(String, Vec<u8>)> {
     let img = if img.width() > max || img.height() > max {
         img.thumbnail(max, max)
     } else {
