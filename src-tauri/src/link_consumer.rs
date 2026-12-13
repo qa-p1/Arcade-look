@@ -830,9 +830,152 @@ pub async fn link_shortcut_owner(accelerator: String) -> Res<Option<String>> {
     blocking(move || Ok(consumer().shortcut_owner(&accelerator))).await
 }
 
+/// The conflict for a recorded chord (Link 1.4, SPEC 8.5): another Arcade app, the OS sheet, or a chord another
+/// program holds. Look's own saved shortcut is never a conflict with itself.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutConflict {
+    message: String,
+    can_overwrite: bool,
+    overwrite_label: String,
+    app_id: Option<String>,
+    shortcut_id: Option<String>,
+}
+
 #[tauri::command]
-pub fn link_shortcut_recording(recording: bool) {
+pub async fn link_shortcut_check(
+    app: AppHandle,
+    accelerator: String,
+) -> Res<Option<ShortcutConflict>> {
+    let own = app
+        .state::<crate::app::AppState>()
+        .config()
+        .global_shortcut
+        .clone();
+    blocking(move || {
+        let accelerator = arcade_link::accelerator::normalize(&accelerator)
+            .map_err(|error| format!("This shortcut is not supported: {error}"))?;
+        let registry = consumer().registry.snapshot();
+        let own = [own.as_str()];
+        Ok(
+            arcade_link::hotkeys::check(Some(&registry), ids::LOOK, &accelerator, &own).map(
+                |conflict| {
+                    let (app_id, shortcut_id) = match &conflict.kind {
+                        arcade_link::hotkeys::ConflictKind::Arcade {
+                            app_id,
+                            shortcut_id,
+                            ..
+                        } => (Some(app_id.clone()), Some(shortcut_id.clone())),
+                        _ => (None, None),
+                    };
+                    ShortcutConflict {
+                        can_overwrite: conflict.can_overwrite(),
+                        overwrite_label: conflict.overwrite_label(),
+                        message: conflict.message,
+                        app_id,
+                        shortcut_id,
+                    }
+                },
+            ),
+        )
+    })
+    .await
+}
+
+/// "Take it from <App>": the peer clears its binding first (`app.shortcuts.set` with an empty accelerator), so
+/// registering it here doesn't meet the chord still held; then Look saves and registers it.
+#[tauri::command]
+pub async fn link_take_shortcut(
+    app: AppHandle,
+    accelerator: String,
+    app_id: String,
+    shortcut_id: String,
+) -> Res<Config> {
+    let name = app_id.clone();
+    let released = blocking(move || {
+        let me = PeerInfo {
+            id: ids::LOOK.into(),
+            version: env!("CARGO_PKG_VERSION").into(),
+        };
+        Ok(arcade_link::hotkeys::release_from_peer(
+            &Locations::discover(),
+            &me,
+            &app_id,
+            &shortcut_id,
+        ))
+    })
+    .await?;
+    if !released {
+        let name = consumer()
+            .registry
+            .snapshot()
+            .get(&name)
+            .map(|manifest| manifest.name.clone())
+            .unwrap_or(name);
+        return Err(format!(
+            "{name} didn't give up the shortcut. Change it in {name}, or choose another."
+        ));
+    }
+    link_save_shortcut(app, accelerator).await
+}
+
+/// While Settings records, Windows' low-level hook (Link 1.4) hears Win combinations and chords other programs
+/// hold, which the webview never sees; its events reach Settings as `shortcut-record`. Elsewhere the webview's key
+/// events are used.
+static RECORDING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[derive(Clone, Serialize)]
+struct RecordEvent {
+    kind: &'static str,
+    value: String,
+}
+
+/// Starts or stops recording; returns whether the hook records (Windows), so Settings knows not to read keys itself.
+#[tauri::command]
+pub fn link_shortcut_recording(app: AppHandle, recording: bool) -> bool {
     crate::integration::set_shortcut_recording(recording);
+    // Each start is a generation; stopping (or the next start) ends the previous one.
+    let generation = RECORDING.fetch_add(1, Ordering::SeqCst) + 1;
+    if !recording || !cfg!(windows) {
+        return false;
+    }
+    let (started, ready) = mpsc::channel();
+    std::thread::spawn(move || {
+        // The previous generation's hook may still be letting go.
+        let mut hook = None;
+        for _ in 0..20 {
+            hook = arcade_link::hotkeys::record();
+            if hook.is_some() || RECORDING.load(Ordering::SeqCst) != generation {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let _ = started.send(hook.is_some());
+        let Some(hook) = hook else { return };
+        while RECORDING.load(Ordering::SeqCst) == generation {
+            while let Some(event) = hook.try_next() {
+                use arcade_link::hotkeys::RecordEvent as E;
+                let (kind, value, done) = match event {
+                    E::Held(held) => ("held", held, false),
+                    E::Chord(chord) => ("chord", chord, true),
+                    E::Invalid(reason) => ("invalid", reason, false),
+                    E::Cancel => ("cancel", String::new(), true),
+                    E::Clear => ("clear", String::new(), true),
+                };
+                let _ = app.emit("shortcut-record", RecordEvent { kind, value });
+                if done {
+                    let _ = RECORDING.compare_exchange(
+                        generation,
+                        generation + 1,
+                        Ordering::SeqCst,
+                        Ordering::SeqCst,
+                    );
+                }
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+    });
+    ready.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
 }
 
 #[tauri::command]

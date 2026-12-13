@@ -16,6 +16,11 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 - The Linux AppImage is about 35 % smaller (165 → 107 MiB): unused GStreamer plugins and the libraries only they needed are left out, and FFmpeg is built with decoders only. Every format that played before still plays.
 - New macOS installs default to Option+Command+Y (Option+Command+Space opens Finder's search window). Existing shortcuts are kept.
 
+### Fixed
+
+- The shortcut recorder takes any chord and says who has it (Arcade Link 1.4). On Windows it hears Win combinations, Print and chords another program already holds. A chord another Arcade app uses shows "Arcade Find already uses Ctrl+Alt+F" with **Take it from Find**, which clears it there before Look registers it; a chord Windows uses offers **Use anyway**, and one the system refuses can't be picked.
+- Another Arcade app can take Look's shortcut: Arcade Link 1.4 passes the empty `app.shortcuts.set` through, so Look lets the chord go and keeps no shortcut.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

@@ -252,6 +252,8 @@ pub fn run() {
             link_consumer::link_connected,
             link_consumer::link_get,
             link_consumer::link_shortcut_owner,
+            link_consumer::link_shortcut_check,
+            link_consumer::link_take_shortcut,
             link_consumer::link_shortcut_recording,
             link_consumer::link_save_shortcut,
         ])
