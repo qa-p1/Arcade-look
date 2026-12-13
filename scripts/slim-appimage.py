@@ -138,9 +138,12 @@ def plan(appdir: Path, referenced_before: set[str] | None = None) -> tuple[list[
 
 
 def repack(appdir: Path, output: Path, plugin: Path) -> None:
-    env = dict(os.environ, APPIMAGE_EXTRACT_AND_RUN="1", ARCH="x86_64", OUTPUT=str(output.resolve()))
+    appdir = appdir.resolve()
+    output = output.resolve()
+    plugin = plugin.resolve()
     tmp = output.with_suffix(".slim-tmp")
-    env["OUTPUT"] = str(tmp.resolve())
+    env = dict(os.environ, APPIMAGE_EXTRACT_AND_RUN="1", ARCH="x86_64", LDAI_OUTPUT=str(tmp))
+    env.pop("OUTPUT", None)
     subprocess.run([str(plugin), "--appdir", str(appdir)], check=True, env=env, cwd=output.parent)
     os.replace(tmp, output)
 

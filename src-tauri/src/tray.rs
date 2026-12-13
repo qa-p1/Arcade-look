@@ -40,6 +40,7 @@ const ITEMS: [(&str, &str, Action); 5] = [
 ];
 const TROUBLESHOOTING: &str = "Troubleshooting";
 
+#[cfg(target_os = "linux")]
 fn item_label(action: Action) -> &'static str {
     ITEMS
         .iter()
