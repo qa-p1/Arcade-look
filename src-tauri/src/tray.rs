@@ -21,20 +21,31 @@ pub fn status(app: &AppHandle) -> &'static str {
         .unwrap_or("none")
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 enum Action {
     Open,
     Settings,
     Restart,
+    About,
     Quit,
 }
 
-const ITEMS: [(&str, &str, Action); 4] = [
+/// The family menu (SPEC §8.3, Link 1.4): Open · Settings · Troubleshooting ▸ (Restart, About) · — · Quit.
+const ITEMS: [(&str, &str, Action); 5] = [
     ("open", "Open Arcade Look", Action::Open),
     ("settings", "Settings", Action::Settings),
     ("restart", "Restart Arcade Look", Action::Restart),
+    ("about", "About Arcade Look", Action::About),
     ("quit", "Quit Arcade Look", Action::Quit),
 ];
+const TROUBLESHOOTING: &str = "Troubleshooting";
+
+fn item_label(action: Action) -> &'static str {
+    ITEMS
+        .iter()
+        .find(|(_, _, a)| *a == action)
+        .map_or("", |(_, label, _)| label)
+}
 
 fn run(app: &AppHandle, action: Action) {
     match action {
@@ -44,6 +55,14 @@ fn run(app: &AppHandle, action: Action) {
             if let Err(error) = restart_request(app) {
                 eprintln!("arcade-look: could not restart: {error}");
             }
+        }
+        Action::About => {
+            use tauri::Emitter;
+            if let Ok(mut section) = app.state::<app::AppState>().settings_section.lock() {
+                *section = Some("About".into());
+            }
+            app::open_settings(app);
+            let _ = app.emit_to(app::SETTINGS, "settings-section", "About");
         }
         Action::Quit => app.exit(0),
     }
@@ -241,12 +260,21 @@ mod linux {
                 }
                 .into()
             };
-            let mut items: Vec<_> = ITEMS
-                .iter()
-                .map(|(_, label, action)| item(label, *action))
-                .collect();
-            items.insert(2, ksni::MenuItem::Separator);
-            items
+            vec![
+                item(item_label(Action::Open), Action::Open),
+                item(item_label(Action::Settings), Action::Settings),
+                ksni::menu::SubMenu {
+                    label: TROUBLESHOOTING.into(),
+                    submenu: vec![
+                        item(item_label(Action::Restart), Action::Restart),
+                        item(item_label(Action::About), Action::About),
+                    ],
+                    ..Default::default()
+                }
+                .into(),
+                ksni::MenuItem::Separator,
+                item(item_label(Action::Quit), Action::Quit),
+            ]
         }
     }
 
@@ -289,7 +317,7 @@ mod linux {
 mod native {
     use super::*;
     use std::cell::RefCell;
-    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
     struct NativeTray {
@@ -301,15 +329,17 @@ mod native {
     }
 
     fn prepare(app: &AppHandle) -> tauri::Result<TrayIconBuilder<tauri::Wry>> {
-        let [open, settings, restart, quit] =
+        let [open, settings, restart, about, quit] =
             ITEMS.map(|(id, label, _)| MenuItem::with_id(app, id, label, true, None::<&str>));
+        let troubleshooting =
+            Submenu::with_items(app, TROUBLESHOOTING, true, &[&restart?, &about?])?;
         let menu = Menu::with_items(
             app,
             &[
                 &open?,
                 &settings?,
+                &troubleshooting,
                 &PredefinedMenuItem::separator(app)?,
-                &restart?,
                 &quit?,
             ],
         )?;

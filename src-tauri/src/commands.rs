@@ -363,6 +363,16 @@ pub fn bootstrap(state: State<'_, app::AppState>) -> Bootstrap {
     }
 }
 
+/// The Settings page the tray asked for (Troubleshooting › About), once.
+#[tauri::command]
+pub fn take_settings_section(state: State<'_, app::AppState>) -> Option<String> {
+    state
+        .settings_section
+        .lock()
+        .ok()
+        .and_then(|mut s| s.take())
+}
+
 /// The page has shown the "What's new" card: remember the version so it never shows again.
 #[tauri::command]
 pub fn whats_new_seen(state: State<'_, app::AppState>) {

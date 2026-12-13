@@ -67,7 +67,7 @@ export class ShortcutRecorder {
         button(
           'Reset to default',
           () => {
-            this.value = 'Ctrl+Alt+Shift+Space';
+            this.value = defaultShortcut(document.documentElement.dataset.platform ?? '');
             void this.check();
           },
           'ghost',
@@ -149,4 +149,9 @@ export class ShortcutRecorder {
     this.generation++;
     this.end();
   }
+}
+
+/** The shortcut new installs get (src-tauri/src/config.rs): the Arcade macOS family uses Option+Command. */
+export function defaultShortcut(platform: string): string {
+  return platform === 'macos' ? 'Alt+Super+Y' : 'Ctrl+Alt+Shift+Space';
 }

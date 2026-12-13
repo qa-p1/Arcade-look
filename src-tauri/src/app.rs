@@ -108,6 +108,8 @@ pub struct AppState {
     pub first_frame: Mutex<crate::firstframe::FirstFrameStats>,
     /// The "What's new" card this run still has to show once (after a minor update).
     pub whats_new: Mutex<Option<crate::whatsnew::Card>>,
+    /// The Settings page to show next (the tray's Troubleshooting › About), taken once by the page.
+    pub settings_section: Mutex<Option<String>>,
 }
 
 impl AppState {
@@ -131,6 +133,7 @@ impl AppState {
             requested_at: Mutex::new(None),
             first_frame: Mutex::new(crate::firstframe::FirstFrameStats::default()),
             whats_new: Mutex::new(None),
+            settings_section: Mutex::new(None),
         }
     }
 

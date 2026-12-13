@@ -11,6 +11,7 @@ pub mod font;
 pub mod fsx;
 pub mod identity;
 pub mod imaging;
+pub mod inspect_preview;
 pub mod installer;
 pub mod installer_ui;
 pub mod integration;
@@ -204,6 +205,7 @@ pub fn run() {
             commands::open_settings,
             commands::open_welcome,
             commands::whats_new_seen,
+            commands::take_settings_section,
             commands::list_plugins,
             commands::about_info,
             commands::diagnostics,

@@ -213,6 +213,94 @@ pub fn inspect(path: &Path) -> Result<Value, LinkError> {
     Ok(data)
 }
 
+/// `look.inspect`'s answer with the preview-pane extras: always the cheap `title` and `details`; with a
+/// `thumbnail` request also a text `excerpt` and, for images, `thumbnail: {path, width, height}`, a PNG in Look's
+/// own cache (cleaned after a day) that the caller reads and never deletes.
+pub fn inspect_for_pane(path: &Path, thumbnail: Option<u32>) -> Result<Value, LinkError> {
+    use crate::inspect_preview as pane;
+    let mut data = inspect(path)?;
+    let title = data
+        .pointer("/tags/title")
+        .and_then(Value::as_str)
+        .filter(|t| !t.trim().is_empty())
+        .map(str::to_string)
+        .or_else(|| data.get("name").and_then(Value::as_str).map(str::to_string));
+    if let Some(title) = title {
+        data["title"] = json!(title);
+    }
+    data["details"] = pane::details(&data);
+    let Some(max) = thumbnail else {
+        return Ok(data);
+    };
+    let kind = data
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    if matches!(kind.as_str(), "text" | "code" | "markdown" | "json" | "csv") {
+        if let Some(text) = read_head(path, pane::EXCERPT_READ_BYTES) {
+            if let Some(excerpt) = pane::excerpt(&text) {
+                data["excerpt"] = json!(excerpt);
+            }
+        }
+    }
+    let decoder = match kind.as_str() {
+        "image" | "image-decode" => Some("image"),
+        "image-raw" => Some("raw"),
+        "image-psd" => Some("psd"),
+        _ => None,
+    };
+    if let Some(decoder) = decoder {
+        if let Ok(Some(png)) = crate::imaging::thumbnail(path, decoder, max) {
+            if let Some(thumb) = save_thumbnail(path, max, &png) {
+                data["thumbnail"] = thumb;
+            }
+        }
+    }
+    Ok(data)
+}
+
+/// The first `limit` bytes of a file as text, or `None` for a binary file.
+fn read_head(path: &Path, limit: u64) -> Option<String> {
+    use std::io::Read;
+    let mut buf = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(limit)
+        .read_to_end(&mut buf)
+        .ok()?;
+    if buf.contains(&0) {
+        return None;
+    }
+    Some(match String::from_utf8(buf) {
+        Ok(t) => t,
+        // A multi-byte character cut at the end of the read.
+        Err(e) if e.utf8_error().error_len().is_none() => {
+            let valid = e.utf8_error().valid_up_to();
+            String::from_utf8_lossy(&e.into_bytes()[..valid]).into_owned()
+        }
+        Err(_) => return None,
+    })
+}
+
+/// Writes a thumbnail into Look's cache, named by the file, its modified time and the size asked for.
+fn save_thumbnail(path: &Path, max: u32, png: &[u8]) -> Option<Value> {
+    use std::hash::{Hash, Hasher};
+    let size = imagesize::blob_size(png).ok()?;
+    let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (path, modified, max).hash(&mut h);
+    let dir = crate::util::temp_root().join("thumbs");
+    std::fs::create_dir_all(&dir).ok()?;
+    let file = dir.join(format!("{:016x}.png", h.finish()));
+    if !file.exists() {
+        let tmp = dir.join(format!("{:016x}.{}.tmp", h.finish(), std::process::id()));
+        std::fs::write(&tmp, png).ok()?;
+        std::fs::rename(&tmp, &file).ok()?;
+    }
+    Some(json!({"path": file, "width": size.width, "height": size.height}))
+}
+
 /// Suite events: Look's own global shortcut (`id`, as in the manifest's `shortcuts`) fired. Link 1.4 tells
 /// `app.event` subscribers `{event: "shortcut.used", data: {text: id}}` (Tools' first-run tour waits for it) and lists
 /// the event in the manifest; the Link this build is pinned to (1.1) can't send app events yet, so until the pin
@@ -306,7 +394,9 @@ impl Handler for LookHandler {
                     .first()
                     .and_then(|c| c.path.clone())
                     .ok_or_else(|| LinkError::unsupported("Arcade Look needs a file to inspect"))?;
-                let data = inspect(Path::new(&input))?;
+                let thumbnail = crate::inspect_preview::thumbnail_size(&request.options)
+                    .map_err(LinkError::unsupported)?;
+                let data = inspect_for_pane(Path::new(&input), thumbnail)?;
                 Ok(Reply::Done(InvokeResult {
                     outputs: vec![Content::structured("file-info", data)],
                     message: None,
@@ -595,6 +685,43 @@ mod tests {
             (Some(3), Some(2))
         );
         assert_eq!(link_type(&dir), "folder/reference");
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn inspect_for_the_pane_adds_title_details_excerpt_and_thumbnail() {
+        let dir = std::env::temp_dir().join(format!("look-pane-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("b.png");
+        image::RgbaImage::new(40, 20).save(&png).unwrap();
+        let plain = inspect_for_pane(&png, None).unwrap();
+        assert_eq!(plain["title"], "b.png");
+        assert!(plain["details"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["label"] == "Dimensions"));
+        assert!(
+            plain.get("thumbnail").is_none(),
+            "no thumbnail unless asked"
+        );
+        let d = inspect_for_pane(&png, Some(16)).unwrap();
+        let t = &d["thumbnail"];
+        assert_eq!(
+            (t["width"].as_u64(), t["height"].as_u64()),
+            (Some(16), Some(8))
+        );
+        assert!(Path::new(t["path"].as_str().unwrap()).is_file());
+        let txt = dir.join("a.txt");
+        std::fs::write(&txt, "first\nsecond\n").unwrap();
+        assert_eq!(
+            inspect_for_pane(&txt, Some(256)).unwrap()["excerpt"],
+            "first\nsecond"
+        );
+        assert!(inspect_for_pane(&txt, None)
+            .unwrap()
+            .get("excerpt")
+            .is_none());
         std::fs::remove_dir_all(dir).ok();
     }
 

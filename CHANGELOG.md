@@ -4,6 +4,18 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Added
+
+- Arcade Find's preview pane asks Look for a title, details, a text excerpt and an image thumbnail (`look.inspect` with `thumbnail`).
+- Each showing is timed from request to first painted frame; Link status reports `firstFrameMs` (last, p95 over the last 20).
+- A short "What's new" card after an update, shown once per minor version.
+- Tray: Troubleshooting › Restart and About.
+
+### Changed
+
+- The Linux AppImage is about 35 % smaller (165 → 107 MiB): unused GStreamer plugins and the libraries only they needed are left out, and FFmpeg is built with decoders only. Every format that played before still plays.
+- New macOS installs default to Option+Command+Y (Option+Command+Space opens Finder's search window). Existing shortcuts are kept.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

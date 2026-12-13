@@ -560,7 +560,8 @@
           "id": "preview-selection",
           "title": "Preview the current file-manager selection",
           "keys": {
-            "default": "Ctrl+Alt+Shift+Space"
+            "default": "Ctrl+Alt+Shift+Space",
+            "macos": "Alt+Super+Y"
           },
           "rebindable": true
         }

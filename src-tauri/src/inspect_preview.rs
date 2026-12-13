@@ -27,9 +27,9 @@ pub fn thumbnail_size(options: &Value) -> Result<Option<u32>, String> {
         Value::Object(fields) => match fields.get("maxSize") {
             None | Some(Value::Null) => Ok(Some(DEFAULT_MAX_SIZE)),
             Some(value) => match value.as_u64() {
-                Some(n) if n > 0 => {
-                    Ok(Some(n.clamp(MIN_MAX_SIZE.into(), MAX_MAX_SIZE.into()) as u32))
-                }
+                Some(n) if n > 0 => Ok(Some(
+                    n.clamp(MIN_MAX_SIZE.into(), MAX_MAX_SIZE.into()) as u32
+                )),
                 _ => Err("thumbnail.maxSize must be a positive whole number of pixels".into()),
             },
         },
@@ -204,9 +204,15 @@ mod tests {
                    {"label": "Album", "value": "LP"}])
         );
         let image = json!({"kind": "image", "format": "png", "size": 10, "width": 3, "height": 2});
-        assert_eq!(details(&image)[2], json!({"label": "Dimensions", "value": "3 × 2"}));
+        assert_eq!(
+            details(&image)[2],
+            json!({"label": "Dimensions", "value": "3 × 2"})
+        );
         let folder = json!({"kind": "folder", "format": "", "size": 0});
-        assert_eq!(details(&folder), json!([{"label": "Type", "value": "folder"}]));
+        assert_eq!(
+            details(&folder),
+            json!([{"label": "Type", "value": "folder"}])
+        );
         assert_eq!(details(&json!({})), json!([]));
     }
 
@@ -214,7 +220,10 @@ mod tests {
     fn excerpts_are_bounded_and_clean() {
         assert_eq!(excerpt(""), None);
         assert_eq!(excerpt(" \n\n "), None);
-        assert_eq!(excerpt("a\u{1b}[31mb\tc\r\nd\n"), Some("a[31mb\tc\nd".into()));
+        assert_eq!(
+            excerpt("a\u{1b}[31mb\tc\r\nd\n"),
+            Some("a[31mb\tc\nd".into())
+        );
         let many: String = (0..100).map(|n| format!("line {n}\n")).collect();
         assert_eq!(excerpt(&many).unwrap().lines().count(), EXCERPT_LINES);
         let long = "x".repeat(5000);

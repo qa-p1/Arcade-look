@@ -91,7 +91,7 @@ The preview trigger depends on your platform:
 - **GNOME Files on Linux:** select a file and press **Space**. Look registers as a GNOME Files previewer.
 - **Other Linux file managers:** use **Open With → Arcade Look**, or configure the file manager to run `arcade-look` with the selected path.
 - **Windows:** **Space** in File Explorer when the Explorer integration is enabled, or **Ctrl+Alt+Shift+Space** to preview the current selection.
-- **macOS:** select a file in Finder and press **Control+Option+Shift+Space**. Finder's own Space preview remains available.
+- **macOS:** select a file in Finder and press **Option+Command+Y** (new installs; earlier installs keep **Control+Option+Shift+Space**). Finder's own Space preview remains available.
 
 You can also run `arcade-look path/to/file` or drop a file or folder on the window.
 
@@ -156,7 +156,7 @@ Open the current log folder or copy diagnostics in **Settings → About**. Logs 
   "keepReady": true,            // keep the service resident between previews
   "notifications": false,       // finished actions, only while all windows are hidden
   "idleMinutes": 10,            // exit after this many idle minutes if no background services need Look (0 = never)
-  "globalShortcut": "Ctrl+Alt+Shift+Space", // new installs; existing saved shortcuts stay
+  "globalShortcut": "Ctrl+Alt+Shift+Space", // new installs ("Alt+Super+Y" on macOS); saved shortcuts stay
   "explorerSpace": true,        // Windows: Space in File Explorer
   "nautilusPreviewer": true,    // Linux: Space in GNOME Files
   "textLimitMb": 4,             // text previews read at most this much
