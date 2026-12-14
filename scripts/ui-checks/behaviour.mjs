@@ -1,18 +1,19 @@
 // Behaviour lock for the preview window: the Escape ladder, the help dialog and the error toast, run against the
 // built UI with the native IPC fixture (mock.js). A test marked `known` pins an audit finding that is not fixed yet:
 // it must fail, and a known test that passes fails the run, so the marker is removed with the fix.
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, extname, join } from 'node:path';
 import { chromium } from 'playwright';
 
-const root = resolve(new URL('../..', import.meta.url).pathname);
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const dist = join(root, 'dist');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
   let path = join(dist, new URL(req.url, 'http://localhost').pathname);
-  if (!existsSync(path) || path.endsWith('/')) path = join(dist, 'index.html');
+  if (!existsSync(path) || statSync(path).isDirectory()) path = join(dist, 'index.html');
   res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
   res.end(readFileSync(path));
 });

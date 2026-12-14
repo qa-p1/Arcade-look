@@ -1,6 +1,7 @@
 // What a previewed document can do in the preview window: the allow-list sanitiser (Markdown, Office, EPUB and
 // notebook output) and the sandboxed frame for HTML. The two modules are built from src/ exactly as the app builds
 // them and run in a real browser engine; no IPC is involved. SECURITY.md ("Previewed documents") cites these tests.
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { chromium } from 'playwright';
 
-const root = resolve(new URL('../..', import.meta.url).pathname);
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const work = mkdtempSync(join(tmpdir(), 'look-sanitize-'));
 const entry = join(work, 'entry.ts');
 writeFileSync(

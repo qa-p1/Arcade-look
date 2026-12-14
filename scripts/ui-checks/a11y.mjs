@@ -6,14 +6,15 @@
 //   - every control Tab reaches on each of those surfaces shows a visible focus indicator;
 //   - with reduced motion requested, nothing animates or transitions for longer than 10 ms.
 // Run after `npm run build`: node scripts/ui-checks/a11y.mjs (PLAYWRIGHT_CHROMIUM may name a Chromium).
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve, extname, join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright';
 
-const root = resolve(new URL('../..', import.meta.url).pathname);
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const dist = join(root, 'dist');
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const mock = readFileSync(join(root, 'scripts/ui-checks/mock.js'), 'utf8');
@@ -101,7 +102,7 @@ const server = createServer((req, res) => {
     return;
   }
   let path = join(dist, pathname);
-  if (!existsSync(path) || path.endsWith('/')) path = join(dist, 'index.html');
+  if (!existsSync(path) || statSync(path).isDirectory()) path = join(dist, 'index.html');
   res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
   res.end(readFileSync(path));
 });

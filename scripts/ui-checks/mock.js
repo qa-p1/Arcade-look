@@ -7,6 +7,8 @@
   const file = { path: '/fixtures/' + longName, name: longName, dir: '/fixtures', ext: 'md', size: 12400, modified: Date.now(), created: null, accessed: null, readonly: false, hidden: false, symlink: null, mode: null, kind: 'markdown', format: 'markdown', lang: null, mime: 'text/markdown', plugin: null, fallbackPlugin: null };
   const send = (name, payload) => { for (const id of listeners.get(name) ?? []) callbacks.get(id)?.({ event: name, id: 1, payload }); };
   window.__mock = { calls: [], fail: [], config, file, send, actions: [], linkAvailable: true, fullscreen: false };
+  // @tauri-apps/api/event calls this when a listener (the recorder's) is dropped.
+  window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: location.search.includes('settings') ? 'settings' : 'main' }, currentWebview: { label: location.search.includes('settings') ? 'settings' : 'main' } },
     transformCallback(callback) { const id = next++; callbacks.set(id, callback); return id; },
@@ -32,7 +34,12 @@
       if (command === 'read_text') return window.__mock.text ?? { text: '', encoding: 'UTF-8', truncated: false, size: 0, lines: 0 };
       if (command === 'set_config') { Object.assign(config, args.patch); send('config', { ...config }); return { ...config }; }
       if (command === 'link_save_shortcut') { config.globalShortcut = args.accelerator; send('config', { ...config }); return { ...config }; }
-      if (command === 'link_shortcut_owner') return args.accelerator === 'Ctrl+Alt+F' ? 'Arcade Find' : null;
+      // Link 1.4 recorder (SPEC 8.5): Find holds Ctrl+Alt+F and can give it up.
+      if (command === 'link_shortcut_check') return args.accelerator === 'Ctrl+Alt+F'
+        ? { message: 'Arcade Find already uses Ctrl+Alt+F.', canOverwrite: true, overwriteLabel: 'Take it from Find', appId: 'arcade.find', shortcutId: 'show' }
+        : null;
+      if (command === 'link_shortcut_recording') return false;
+      if (command === 'link_take_shortcut') { config.globalShortcut = args.accelerator; send('config', { ...config }); return { ...config }; }
       if (command === 'files_needs_restart') return window.__mock.filesRestart ?? true;
       if (command === 'restart_files') { window.__mock.filesRestart = false; return null; }
       if (command === 'integration_status') return [['GNOME Files', true], ['Dolphin', true], ['Nemo', false]];
