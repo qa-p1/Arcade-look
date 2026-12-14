@@ -58,6 +58,22 @@ try {
       await page.keyboard.press('Control+Alt+P');
       await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Ctrl+Alt+P', null, { timeout: 1500 });
     }],
+    ['Super is recorded when the engine leaves metaKey off (WebKitGTK)', async (page) => {
+      await page.goto(url + '/?settings');
+      await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
+      await page.getByRole('button', { name: 'Record global shortcut' }).click();
+      // WebKitGTK sends Super's own keydown ("Super", OSLeft) and then the chord's keys with metaKey false.
+      await page.evaluate(() => {
+        const send = (type, init) => document.activeElement.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init }));
+        send('keydown', { key: 'Super', code: 'OSLeft' });
+        send('keydown', { key: 'Alt', code: 'AltLeft', altKey: true });
+        send('keydown', { key: 'k', code: 'KeyK', altKey: true });
+        send('keyup', { key: 'k', code: 'KeyK', altKey: true });
+        send('keyup', { key: 'Alt', code: 'AltLeft' });
+        send('keyup', { key: 'Super', code: 'OSLeft' });
+      });
+      await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Alt+Super+K', null, { timeout: 1500 });
+    }],
   ]) {
     const page = await browser.newPage({ viewport: { width: 720, height: 520 } });
     await page.addInitScript(mock);

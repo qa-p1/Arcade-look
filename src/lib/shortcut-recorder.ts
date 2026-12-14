@@ -19,6 +19,26 @@ interface RecordEvent {
   value: string;
 }
 
+/** The Super (Windows, Command) key itself, as each engine names it: WebKitGTK says "Super" with code "OSLeft". */
+function isSuperKey(event: KeyboardEvent): boolean {
+  return (
+    ['Meta', 'OS', 'Super', 'Hyper'].includes(event.key) ||
+    /^(Meta|OS)(Left|Right)$/.test(event.code)
+  );
+}
+
+// WebKitGTK (Look on Linux) sends Super's own keydown but never sets metaKey on the keys pressed with it, so
+// Super+Alt+K would record as Alt+K. Track the key ourselves; a lost keyup (the desktop took Super+L) clears on blur.
+let superHeld = false;
+const trackSuper = (event: KeyboardEvent): void => {
+  if (isSuperKey(event)) superHeld = event.type === 'keydown';
+};
+window.addEventListener('keydown', trackSuper, true);
+window.addEventListener('keyup', trackSuper, true);
+window.addEventListener('blur', () => {
+  superHeld = false;
+});
+
 // A valid capture applies immediately; conflicts wait for an explicit choice.
 export class ShortcutRecorder {
   readonly element = h('div');
@@ -62,11 +82,13 @@ export class ShortcutRecorder {
         void this.apply();
         return;
       }
-      if (event.repeat || ['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return;
+      if (event.repeat || ['Control', 'Alt', 'Shift'].includes(event.key) || isSuperKey(event))
+        return;
+      const superDown = event.metaKey || superHeld;
       if (
         !event.ctrlKey &&
         !event.altKey &&
-        !event.metaKey &&
+        !superDown &&
         !/^F(?:[1-9]|1\d|2[0-4])$/.test(event.key)
       ) {
         this.warning.textContent = 'Add Ctrl, Alt or Super, or use F1–F24.';
@@ -77,7 +99,7 @@ export class ShortcutRecorder {
         event.ctrlKey ? 'Ctrl' : '',
         event.altKey ? 'Alt' : '',
         event.shiftKey ? 'Shift' : '',
-        event.metaKey ? 'Super' : '',
+        superDown ? 'Super' : '',
         key,
       ]
         .filter(Boolean)
