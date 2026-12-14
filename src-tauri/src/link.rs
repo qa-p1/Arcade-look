@@ -48,6 +48,10 @@ pub fn manifest(config: &Config) -> ManifestDocument {
                 version: env!("CARGO_PKG_VERSION").into(),
             }),
             install: Some(method),
+            // Tools' first-run tour waits for it to confirm Look's shortcut works.
+            events: vec![arcade_link::manifest::EventInfo::shortcut_used(
+                "Arcade Look",
+            )],
             ..Default::default()
         },
     }
@@ -301,12 +305,22 @@ fn save_thumbnail(path: &Path, max: u32, png: &[u8]) -> Option<Value> {
     Some(json!({"path": file, "width": size.width, "height": size.height}))
 }
 
-/// Suite events: Look's own global shortcut (`id`, as in the manifest's `shortcuts`) fired. Link 1.4 tells
-/// `app.event` subscribers `{event: "shortcut.used", data: {text: id}}` (Tools' first-run tour waits for it) and lists
-/// the event in the manifest; the Link this build is pinned to (1.1) can't send app events yet, so until the pin
-/// reaches 1.4 this only logs, and nothing else changes.
+/// Suite event: Look's own global shortcut (`id`, as in the manifest's `shortcuts`) fired. Link tells `app.event`
+/// subscribers `{event: "shortcut.used", data: {text: id}}`; Tools' first-run tour waits for it. Nothing is sent
+/// while the Link is off or nothing listens.
 pub fn shortcut_used(_app: &AppHandle, id: &str) {
     crate::dbg_log!("shortcut used: {id}");
+    if let Some(p) = slot().lock().unwrap_or_else(|e| e.into_inner()).clone() {
+        let id = id.to_owned();
+        let _ = std::thread::Builder::new()
+            .name("look-event".into())
+            .spawn(move || {
+                p.publish_event(
+                    arcade_link::manifest::events::SHORTCUT_USED,
+                    serde_json::json!({ "text": id }),
+                )
+            });
+    }
 }
 
 fn on_main(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) -> Result<(), LinkError> {

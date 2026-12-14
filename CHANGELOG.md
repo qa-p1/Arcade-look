@@ -6,6 +6,8 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ### Added
 
+- **Tools' first-run tour sees Look's shortcut work.** Pressing Look's shortcut now tells connected apps
+  (`shortcut.used`), and the manifest lists the event.
 - Arcade Find's preview pane asks Look for a title, details, a text excerpt and an image thumbnail (`look.inspect` with `thumbnail`).
 - Each showing is timed from request to first painted frame; Link status reports `firstFrameMs` (last, p95 over the last 20).
 - A short "What's new" card after an update, shown once per minor version.

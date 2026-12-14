@@ -128,7 +128,8 @@ fn peers_first_later_missing_disabled_and_featured_limit() {
     let consumer = Consumer::new(fixture.locations());
     let config = Config::default();
     let connected = consumer.connected_peers(&config);
-    assert_eq!(connected.len(), 6);
+    // Every Arcade app Link knows but Look itself.
+    assert_eq!(connected.len(), ids::APPS.len() - 1);
     assert!(connected
         .iter()
         .all(|peer| !peer.installed && peer.state == "Not installed"));
