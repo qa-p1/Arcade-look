@@ -110,11 +110,17 @@ pub struct AppState {
     pub whats_new: Mutex<Option<crate::whatsnew::Card>>,
     /// The Settings page to show next (the tray's Troubleshooting › About), taken once by the page.
     pub settings_section: Mutex<Option<String>>,
+    /// Look's sounds (Link SPEC §8.8); the player starts on the first sound.
+    pub sounds: crate::sounds::Player,
+    pub moments: Mutex<crate::sounds::Moments>,
 }
 
 impl AppState {
     pub fn new(config: Config, plugins: Vec<Plugin>, service: bool) -> Self {
+        let data = arcade_link::paths::app_dirs(arcade_link::ids::LOOK).data;
         Self {
+            sounds: crate::sounds::Player::system(&config.sound, data),
+            moments: Mutex::new(crate::sounds::Moments::default()),
             frontend: Mutex::new(FrontendState::default()),
             settings_frontend: Mutex::new(FrontendState::default()),
             config: RwLock::new(config),
@@ -534,6 +540,7 @@ fn refresh_config(app: &AppHandle) {
         return;
     };
     crate::dbg_log!("config.json changed, reloaded");
+    state.sounds.set(&config.sound);
     if let Ok(mut c) = state.config.write() {
         *c = config.clone();
     }
@@ -606,6 +613,11 @@ pub fn show(app: &AppHandle) {
     drop(frontend);
     let was_visible = state.visible.swap(true, Ordering::SeqCst);
     if !was_visible {
+        state
+            .moments
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .opened(&state.sounds);
         // The page calls this once the preview has painted: the end of PERF-3's measure.
         let requested = state.requested_at.lock().ok().and_then(|mut at| at.take());
         if let Some(requested) = requested {
@@ -695,6 +707,11 @@ pub fn hide(app: &AppHandle) {
         .hide(since);
     schedule_idle_release(app, since);
     if state.visible.swap(false, Ordering::SeqCst) {
+        state
+            .moments
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .closed(&state.sounds);
         crate::integration::visibility_changed(app, false);
     }
 }

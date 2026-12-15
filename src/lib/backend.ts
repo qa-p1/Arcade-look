@@ -78,6 +78,14 @@ export interface Config {
   showHidden: boolean;
   linkEnabled: boolean;
   linkDisabledPeers: string[];
+  /** Look's own Sounds rows; a missing one follows "Sounds for all Arcade apps" in Arcade Tools. */
+  sound?: SoundSetting;
+}
+
+export interface SoundSetting {
+  enabled?: boolean;
+  volume?: number;
+  frequent?: boolean;
 }
 
 export interface Bootstrap {
@@ -260,6 +268,8 @@ export const api = {
   quit: () => invoke<void>('quit'),
   setInfoPanel: (open: boolean) => invoke<void>('set_info_panel', { open }),
   navigateExternal: (delta: number) => invoke<boolean>('navigate_external', { delta }),
+  /** Look's sound for a preview the page just mounted (Link SPEC §8.8). */
+  soundMoment: (moment: 'next' | 'fail') => invoke<void>('sound_moment', { moment }),
   installIntegration: () => invoke<string>('install_integration'),
   getAutostart: () => invoke<boolean>('get_autostart'),
   setAutostart: (enabled: boolean) => invoke<boolean>('set_autostart', { enabled }),

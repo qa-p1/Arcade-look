@@ -154,6 +154,51 @@ pub struct Config {
     pub link_enabled: bool,
     /// Arcade apps (`arcade.box`, …) whose actions are hidden in Look.
     pub link_disabled_peers: Vec<String>,
+    /// Look's own sound choices; a missing one follows "Sounds for all Arcade apps" (Link SPEC §8.8).
+    #[serde(skip_serializing_if = "SoundSetting::follows_suite")]
+    pub sound: SoundSetting,
+}
+
+/// Look's Sounds rows: on or off, volume (0 to 100) and the frequent sounds. `None` follows the suite.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundSetting {
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient::flag"
+    )]
+    pub enabled: Option<bool>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient::volume"
+    )]
+    pub volume: Option<u8>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "lenient::flag"
+    )]
+    pub frequent: Option<bool>,
+}
+
+impl SoundSetting {
+    pub fn follows_suite(&self) -> bool {
+        self == &SoundSetting::default()
+    }
+}
+
+/// A hand-edited sound choice that isn't valid follows the suite rather than failing the whole file.
+mod lenient {
+    use serde::{Deserialize, Deserializer};
+
+    pub fn flag<'de, D: Deserializer<'de>>(d: D) -> Result<Option<bool>, D::Error> {
+        Ok(serde_json::Value::deserialize(d)?.as_bool())
+    }
+
+    pub fn volume<'de, D: Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+        Ok(serde_json::Value::deserialize(d)?
+            .as_i64()
+            .map(|v| v.clamp(0, 100) as u8))
+    }
 }
 
 impl Default for Config {
@@ -174,6 +219,7 @@ impl Default for Config {
             show_hidden: false,
             link_enabled: true,
             link_disabled_peers: Vec::new(),
+            sound: SoundSetting::default(),
         }
     }
 }
@@ -190,6 +236,36 @@ fn default_shortcut(platform: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sound_choices_survive_and_bad_values_follow_the_suite() {
+        let text = serde_json::to_string(&Config::default()).unwrap();
+        assert!(
+            !text.contains("sound"),
+            "the suite default writes nothing: {text}"
+        );
+        let c = Config {
+            sound: SoundSetting {
+                enabled: Some(false),
+                volume: Some(40),
+                frequent: Some(true),
+            },
+            ..Config::default()
+        };
+        let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back.sound, c.sound);
+        let bad: Config =
+            serde_json::from_str(r#"{"sound": {"enabled": "loud", "volume": 400, "frequent": 1}}"#)
+                .unwrap();
+        assert_eq!(
+            bad.sound,
+            SoundSetting {
+                enabled: None,
+                volume: Some(100),
+                frequent: None
+            }
+        );
+    }
 
     #[test]
     fn new_installs_use_the_standard_shortcut_and_saved_shortcuts_roundtrip() {

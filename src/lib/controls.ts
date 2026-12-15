@@ -44,6 +44,37 @@ export function switchRow(
   );
 }
 
+/** A row with a drop-down; `change` returns the value that was kept. */
+export function selectRow<T>(
+  label: string,
+  description: string,
+  options: [T, string][],
+  value: T,
+  change: (value: T) => Promise<T>,
+  report: (error: unknown) => void,
+) {
+  const select = h('select.select', { 'aria-label': label }) as HTMLSelectElement;
+  options.forEach(([, text], index) => select.append(h('option', { value: String(index) }, text)));
+  const show = (v: T) => {
+    const index = options.findIndex(([o]) => o === v);
+    select.value = String(index < 0 ? 0 : index);
+  };
+  show(value);
+  let kept = value;
+  select.addEventListener('change', async () => {
+    select.disabled = true;
+    try {
+      kept = await change(options[Number(select.value)][0]);
+    } catch (error) {
+      report(error);
+    } finally {
+      show(kept);
+      select.disabled = false;
+    }
+  });
+  return row(label, description, select);
+}
+
 export function keyChips(combo: string | string[]): HTMLElement {
   if (Array.isArray(combo)) {
     return h(

@@ -412,6 +412,30 @@ test('Action bar: no Box or Shelf buttons when they are not installed or cannot 
   assert.equal(await page.getByRole('button', { name: 'Add to Shelf', exact: true }).count(), 0);
 });
 
+const sounds = (page) => page.evaluate(() => window.__mock.calls.filter(([name]) => name === 'sound_moment').map(([, a]) => a.moment));
+
+test('Sounds: stepping to the next file reports one step', async (page) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__mock.neighbor = ({ delta }) => (delta === 1 ? '/fixtures/next.md' : null);
+    window.__mock.inspectPatch = { name: 'next.md' };
+  });
+  await settle(page);
+  const before = (await sounds(page)).length;
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.title.startsWith('next.md'));
+  await settle(page);
+  assert.deepEqual((await sounds(page)).slice(before), ['next']);
+});
+
+test('Sounds: a file only the info card can show reports a failure, not a step', async (page) => {
+  await open(page);
+  await preview(page, { name: 'noperm.txt', ext: 'txt', kind: 'text', format: 'text', size: 7, problem: 'Permission denied.' });
+  await page.locator('.info-error', { hasText: 'Permission denied.' }).waitFor({ state: 'visible' });
+  await settle(page);
+  assert.deepEqual(await sounds(page), ['fail']);
+});
+
 let failures = 0;
 for (const { name, fn, known } of tests) {
   const page = await browser.newPage({ viewport: { width: 1040, height: 720 } });

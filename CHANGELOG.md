@@ -4,6 +4,17 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- **Sounds (Arcade Link 1.5).** Look plays short sounds when a preview opens and closes, when ←/→ steps to the
+  next file, and when a file's type can't be previewed (that sound replaces the opening one, so a preview never
+  sounds twice). Settings › General › Sounds has Sounds, Volume and Frequent sounds; each follows "Sounds for all
+  Arcade apps" in Arcade Tools until you change it, and your system's volume and mute still apply. The background
+  service loads the sound library only when a preview first makes a sound. Uninstall removes Look's entries from
+  the Windows Sound panel. Arcade Link is pinned to a commit until v1.5.0 is tagged.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
