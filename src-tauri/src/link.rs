@@ -32,10 +32,18 @@ pub fn manifest(config: &Config) -> ManifestDocument {
     );
     m.launch.background = vec!["--background".into()];
     m.launch.invoke = Some(vec![arcade_link::oneshot::FLAG.into()]);
-    if let Ok(shortcut) = arcade_link::accelerator::normalize(&config.global_shortcut) {
+    // A cleared shortcut stays listed with no keys (SPEC 8.5), so other apps and Tools see it as free and can
+    // offer to set it again; only an unreadable one is left out.
+    let shortcut = config.global_shortcut.trim();
+    let accelerator = if shortcut.is_empty() {
+        Some(String::new())
+    } else {
+        arcade_link::accelerator::normalize(shortcut).ok()
+    };
+    if let Some(accelerator) = accelerator {
         m.shortcuts.push(arcade_link::manifest::Shortcut {
             id: "preview-selection".into(),
-            accelerator: shortcut,
+            accelerator,
         });
     }
     m.settings.link_enabled = config.link_enabled;
@@ -685,6 +693,27 @@ pub fn last_error() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_manifest_lists_a_cleared_shortcut_with_no_keys() {
+        // SPEC 8.5: a cleared shortcut stays listed with an empty accelerator, so Tools can offer to set it again.
+        let cleared = Config {
+            global_shortcut: String::new(),
+            ..Config::default()
+        };
+        let listed = manifest(&cleared).manifest.shortcuts;
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, "preview-selection");
+        assert_eq!(listed[0].accelerator, "");
+        let set = Config {
+            global_shortcut: "ctrl+alt+k".into(),
+            ..Config::default()
+        };
+        assert_eq!(
+            manifest(&set).manifest.shortcuts[0].accelerator,
+            "Ctrl+Alt+K"
+        );
+    }
 
     #[test]
     fn inspect_reports_image_dimensions_and_link_type() {

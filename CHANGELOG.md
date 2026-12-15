@@ -30,6 +30,7 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 - Another Arcade app can take Look's shortcut: Arcade Link 1.4 passes the empty `app.shortcuts.set` through, so Look lets the chord go and keeps no shortcut.
 - Linux: the recorder hears **Super**. WebKitGTK reports the Super key on its own but never marks the keys pressed with it, so Super+Alt+K was recorded as Alt+K; Look now tracks the held Super key itself.
 - Linux on Wayland without native global shortcuts (sway, GNOME, KDE): clearing the shortcut failed with "native shortcuts are unavailable", so Backspace in Settings kept the old key and **Take it from Look** couldn't take it. A cleared key is now saved like a new one; your desktop binding for `arcade-look --toggle` is yours to remove.
+- A cleared shortcut stays in Look's Arcade manifest with no keys (SPEC 8.5), as in the other apps, instead of disappearing, so Arcade Tools lists it as **No shortcut** and can set it again.
 
 ## [1.1.4] - 2026-12-11
 
