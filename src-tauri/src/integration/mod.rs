@@ -127,6 +127,22 @@ pub fn start(app: &AppHandle) {
     }
 }
 
+/// Where the desktop has no native global shortcuts (pure Wayland), the user's own keyboard binding runs
+/// `arcade-look --toggle`: a new key and a cleared one are only saved, and nothing is registered here. Before,
+/// clearing it there failed ("native shortcuts are unavailable"), so Backspace in Settings and "Take it from
+/// Arcade Look" could not let the key go.
+fn without_native_shortcuts(accelerator: &str, supported: bool) -> Option<ShortcutSetResult> {
+    if supported {
+        return None;
+    }
+    Some(ShortcutSetResult {
+        applied: false,
+        via: ShortcutVia::Manual,
+        hint: (!accelerator.is_empty())
+            .then(|| "Bind `arcade-look --toggle` in Settings → Keyboard".into()),
+    })
+}
+
 /// Replace the global shortcut live. Link callers run on a worker; the
 /// global-shortcut plugin marshals native registration to the UI thread.
 pub fn set_live_shortcut(
@@ -139,12 +155,8 @@ pub fn set_live_shortcut(
         arcade_link::accelerator::normalize(input)
             .map_err(|e| arcade_link::LinkError::denied(&e.to_string()))?
     };
-    if !accelerator.is_empty() && !shortcut_supported() {
-        return Ok(ShortcutSetResult {
-            applied: false,
-            via: ShortcutVia::Manual,
-            hint: Some("Bind `arcade-look --toggle` in Settings → Keyboard".into()),
-        });
+    if let Some(result) = without_native_shortcuts(&accelerator, shortcut_supported()) {
+        return Ok(result);
     }
     let manager = app
         .try_state::<tauri_plugin_global_shortcut::GlobalShortcut<tauri::Wry>>()
@@ -682,5 +694,28 @@ mod entry_migration_tests {
         );
         assert_eq!(std::fs::read_to_string(&new).unwrap(), text);
         std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod shortcut_tests {
+    use super::*;
+
+    #[test]
+    fn without_native_shortcuts_a_key_and_a_clear_are_saved_for_the_desktop_binding() {
+        let set =
+            without_native_shortcuts("Ctrl+Alt+K", false).expect("handled without the plugin");
+        assert!(!set.applied);
+        assert!(matches!(set.via, ShortcutVia::Manual));
+        assert!(set.hint.is_some());
+        // A clear must not need the native plugin (it isn't loaded there): "Take it from Arcade Look" and
+        // Backspace in Settings both send it.
+        let cleared =
+            without_native_shortcuts("", false).expect("a clear is handled without the plugin");
+        assert!(!cleared.applied);
+        assert!(matches!(cleared.via, ShortcutVia::Manual));
+        assert!(cleared.hint.is_none());
+        assert!(without_native_shortcuts("Ctrl+Alt+K", true).is_none());
+        assert!(without_native_shortcuts("", true).is_none());
     }
 }

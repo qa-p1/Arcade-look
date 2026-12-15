@@ -23,6 +23,7 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 - The shortcut recorder takes any chord and says who has it (Arcade Link 1.4). On Windows it hears Win combinations, Print and chords another program already holds. A chord another Arcade app uses shows "Arcade Find already uses Ctrl+Alt+F" with **Take it from Find**, which clears it there before Look registers it; a chord Windows uses offers **Use anyway**, and one the system refuses can't be picked.
 - Another Arcade app can take Look's shortcut: Arcade Link 1.4 passes the empty `app.shortcuts.set` through, so Look lets the chord go and keeps no shortcut.
 - Linux: the recorder hears **Super**. WebKitGTK reports the Super key on its own but never marks the keys pressed with it, so Super+Alt+K was recorded as Alt+K; Look now tracks the held Super key itself.
+- Linux on Wayland without native global shortcuts (sway, GNOME, KDE): clearing the shortcut failed with "native shortcuts are unavailable", so Backspace in Settings kept the old key and **Take it from Look** couldn't take it. A cleared key is now saved like a new one; your desktop binding for `arcade-look --toggle` is yours to remove.
 
 ## [1.2.0] - 2026-12-11
 
