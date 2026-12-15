@@ -4,6 +4,8 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 
 - **Sounds (Arcade Link 1.5).** Look plays short sounds when a preview opens and closes, when ←/→ steps to the
