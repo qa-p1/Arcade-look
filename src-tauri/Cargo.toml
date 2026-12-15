@@ -44,7 +44,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 kamadak-exif = "0.6"
 imagesize = "0.15"
 # Arcade Link (the shared protocol and install/tray runtime).
-arcade-link = { version = "1.4.0", git = "https://github.com/qa-p1/Arcade-Link", tag = "v1.4.0", features = ["install", "trayhost", "design"] }
+arcade-link = { version = "1.5.0", git = "https://github.com/qa-p1/Arcade-Link", rev = "6e845987d10c0d62e0ba1d54b65fa3f5b902476f", features = ["install", "trayhost", "design", "sound"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 

@@ -32,6 +32,8 @@ export class App {
   private mounted: Mounted | null = null;
   private abort: AbortController | null = null;
   private gen = 0;
+  /** ←/→ asked the file manager to move; the preview it sends next is a step. */
+  private stepping = false;
   private history: string[] = [];
   private future: string[] = [];
   private status = '';
@@ -279,8 +281,13 @@ export class App {
 
   // ------------------------------------------------------------------ navigation
 
-  async open(path: string | null, opts: { drill?: boolean; traversal?: 'back' | 'forward' } = {}) {
+  async open(
+    path: string | null,
+    opts: { drill?: boolean; traversal?: 'back' | 'forward'; step?: boolean } = {},
+  ) {
     const gen = ++this.gen;
+    const step = opts.step || this.stepping;
+    this.stepping = false;
     this.abort?.abort();
     const ac = new AbortController();
     this.abort = ac;
@@ -378,6 +385,9 @@ export class App {
     void this.updatePeers();
     this.trace(`mounted with ${result.viewer}`);
     this.loading.classList.remove('on');
+    // One sound per preview: a type only the info card can show, or else a step to the next file.
+    const moment = result.viewer === 'info' ? 'fail' : step ? 'next' : null;
+    if (moment) await api.soundMoment(moment).catch(() => {});
     await this.reveal_window();
     this.prefetchNeighbors(info, gen);
   }
@@ -503,9 +513,12 @@ export class App {
   async navigate(delta: number) {
     if (!this.current) return;
     try {
-      if (await api.navigateExternal(delta)) return;
+      if (await api.navigateExternal(delta)) {
+        this.stepping = true;
+        return;
+      }
       const next = await api.neighbor(this.current.path, delta);
-      if (next) await this.open(next);
+      if (next) await this.open(next, { step: true });
       else this.bump(delta);
     } catch (e) {
       this.report(e);

@@ -632,6 +632,7 @@ pub fn update_config(
         let _ = publish_config(&old);
         return Err(error);
     }
+    state.sounds.set(&saved.sound);
     if let Ok(mut current) = state.config.write() {
         *current = saved.clone();
     }

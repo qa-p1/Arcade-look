@@ -27,6 +27,7 @@ pub mod portable_settings;
 pub mod protocol;
 pub mod rtf;
 pub mod slides;
+pub mod sounds;
 pub mod table;
 pub mod text;
 pub mod tray;
@@ -235,6 +236,7 @@ pub fn run() {
             commands::log,
             commands::show_window,
             commands::hide_window,
+            commands::sound_moment,
             commands::quit,
             commands::set_info_panel,
             commands::navigate_external,

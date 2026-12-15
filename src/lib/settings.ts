@@ -3,12 +3,19 @@ import { invoke } from '@tauri-apps/api/core';
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { api, errorMessage, type Bootstrap, type Config, type Plugin } from './backend';
+import {
+  api,
+  errorMessage,
+  type Bootstrap,
+  type Config,
+  type Plugin,
+  type SoundSetting,
+} from './backend';
 import { h } from './dom';
 import { copyText } from './clipboard';
 import { icon } from './icons';
 import { arcadeGlyph } from './arcade-glyphs';
-import { button, row, switchRow, keyChips } from './controls';
+import { button, row, selectRow, switchRow, keyChips } from './controls';
 import { ShortcutRecorder } from './shortcut-recorder';
 import { ConnectedApps } from './connected-apps';
 import shortcuts from '../../docs/user/shortcuts.json';
@@ -26,7 +33,7 @@ const sections = [
 
 /** The one-line description under each page title (Template A). */
 const descriptions: Record<(typeof sections)[number][0], string> = {
-  General: 'Theme, start at login and notifications.',
+  General: 'Theme, start at login, notifications and sounds.',
   Shortcuts: 'The global shortcut and the keys that work in a preview.',
   Previews: 'How media plays and which files folder previews show.',
   'File manager': 'Open Arcade Look from your file manager with Space.',
@@ -215,6 +222,47 @@ export class Settings {
       this.report,
     );
   }
+  /** Each choice follows "Sounds for all Arcade apps" in Arcade Tools until it is set here. */
+  private sounds() {
+    const same = 'Same as all Arcade apps';
+    const onOff: [boolean | undefined, string][] = [
+      [undefined, same],
+      [true, 'On'],
+      [false, 'Off'],
+    ];
+    const volumes: [number | undefined, string][] = [
+      [undefined, same],
+      [25, '25%'],
+      [50, '50%'],
+      [75, '75%'],
+      [100, '100%'],
+    ];
+    const sound = () => this.boot.config.sound ?? {};
+    const set =
+      <K extends keyof SoundSetting>(key: K) =>
+      async (value: SoundSetting[K]) =>
+        (await this.save({ sound: { ...sound(), [key]: value } })).sound?.[key];
+    return this.section(
+      'Sounds',
+      selectRow(
+        'Sounds',
+        "Your system's sound settings still apply.",
+        onOff,
+        sound().enabled,
+        set('enabled'),
+        this.report,
+      ),
+      selectRow('Volume', '', volumes, sound().volume, set('volume'), this.report),
+      selectRow(
+        'Frequent sounds',
+        'Opening, closing and stepping through previews.',
+        onOff,
+        sound().frequent,
+        set('frequent'),
+        this.report,
+      ),
+    );
+  }
   private openPath(path: string) {
     void api.openDefault(path).catch(this.report);
   }
@@ -310,6 +358,7 @@ export class Settings {
             this.report,
           ),
         ),
+        this.sounds(),
         this.section(
           'Welcome',
           row(

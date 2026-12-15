@@ -424,6 +424,17 @@ pub fn show_window(app: AppHandle, window: tauri::WebviewWindow) {
     }
 }
 
+/// The page mounted a preview: a step to the next file, or a type only the info card can show.
+#[tauri::command]
+pub fn sound_moment(state: State<'_, app::AppState>, moment: crate::sounds::Moment) {
+    let visible = state.is_visible();
+    state
+        .moments
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .mounted(&state.sounds, moment, visible);
+}
+
 #[tauri::command]
 pub fn hide_window(app: AppHandle) {
     app::hide(&app);

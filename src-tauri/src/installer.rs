@@ -623,6 +623,8 @@ pub fn uninstall(environment: &Environment, remove_data: bool) -> io::Result<boo
     #[cfg(target_os = "macos")]
     let cli = bundle_cli(environment)?;
     let removed = uninstall_files(environment, remove_data, &data_folders)?;
+    // Look's events in the Windows Sound panel (nothing elsewhere).
+    let _ = arcade_link::sound::unregister(crate::identity::ME);
     // Link keeps its copies under the user's data folder (XDG_DATA_HOME), which is not the environment's when
     // ARCADE_HOME redirects the installation.
     remove_unpacked_copies(&arcade_link::runtime::unpacked_root())?;
