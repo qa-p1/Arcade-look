@@ -1015,3 +1015,16 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The one "What's new" card (after a minor update); sits above the toast. */
+.whats-new {
+  bottom: calc(var(--sp-20) + 64px);
+  white-space: normal;
+}
+.whats-new ul {
+  margin: var(--sp-6, 6px) 0 0;
+  padding-left: 1.2em;
+}
+.whats-new li + li {
+  margin-top: 2px;
+}

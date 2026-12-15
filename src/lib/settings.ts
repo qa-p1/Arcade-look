@@ -127,7 +127,11 @@ export class Settings {
           this.openGuide();
         }
       });
-      await this.show('General');
+      const asked = await invoke<string | null>('take_settings_section').catch(() => null);
+      await this.show(sections.some(([name]) => name === asked) ? (asked as string) : 'General');
+      await listen<string>('settings-section', (event) => {
+        if (sections.some(([name]) => name === event.payload)) void this.show(event.payload);
+      });
       await document.fonts.ready;
       // No requestAnimationFrame before the first show: WebKit doesn't run it
       // while the window is hidden, so Settings would never appear.

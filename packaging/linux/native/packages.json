@@ -274,9 +274,6 @@
     "libgdk-pixbuf-2.0-dev": {
       "source": "gdk-pixbuf"
     },
-    "libgfortran5": {
-      "source": "gcc-12"
-    },
     "libglib2.0-0": {
       "source": "glib2.0"
     },
@@ -288,9 +285,6 @@
     },
     "libgnutls30": {
       "source": "gnutls28"
-    },
-    "libgomp1": {
-      "source": "gcc-12"
     },
     "libgpm2": {
       "source": "gpm"
@@ -451,12 +445,6 @@
     "libmysofa1": {
       "source": "libmysofa"
     },
-    "libncurses6": {
-      "source": "ncurses"
-    },
-    "libncursesw6": {
-      "source": "ncurses"
-    },
     "libnettle8": {
       "source": "nettle"
     },
@@ -553,17 +541,11 @@
     "libqrencode4": {
       "source": "qrencode"
     },
-    "libquadmath0": {
-      "source": "gcc-12"
-    },
     "librabbitmq4": {
       "source": "librabbitmq"
     },
     "libraw1394-11": {
       "source": "libraw1394"
-    },
-    "libreadline8": {
-      "source": "readline"
     },
     "librsvg2-2": {
       "source": "librsvg"
@@ -693,9 +675,6 @@
     },
     "libtiff5": {
       "source": "tiff"
-    },
-    "libtinfo6": {
-      "source": "ncurses"
     },
     "libtwolame0": {
       "source": "twolame"

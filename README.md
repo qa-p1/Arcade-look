@@ -51,7 +51,7 @@ See [Install and start Arcade Look](docs/user/getting-started.md).
 - **Browse folders:** a folder opens as a grid; Back/Forward history and Left/Right to move between files.
 - **Fallback:** if a format has no viewer or its decoder fails, Look shows a file information card and a hex view.
 - **Plugins:** command plugins turn a CLI into a previewer; script plugins are ES modules that render into the preview pane. Examples in [examples/plugins](examples/plugins) (LibreOffice, Pandoc, ffmpeg transcoding fallback, SQLite schema, color palettes); reference in [docs/dev/plugins.md](docs/dev/plugins.md).
-- **Fast:** after you close a preview the window stays warm so the next one is instant; after 30 seconds hidden, the web view is released.
+- **Fast:** after you close a preview the window stays warm so the next one is instant; after 60 seconds hidden, the web view is released.
 
 More in [Preview, browse and extend files](docs/user/features.md).
 
@@ -91,7 +91,7 @@ The preview trigger depends on your platform:
 - **GNOME Files on Linux:** select a file and press **Space**. Look registers as a GNOME Files previewer.
 - **Other Linux file managers:** use **Open With → Arcade Look**, or configure the file manager to run `arcade-look` with the selected path.
 - **Windows:** **Space** in File Explorer when the Explorer integration is enabled, or **Ctrl+Alt+Shift+Space** to preview the current selection.
-- **macOS:** select a file in Finder and press **Control+Option+Shift+Space**. Finder's own Space preview remains available.
+- **macOS:** select a file in Finder and press **Option+Command+Y** (new installs; earlier installs keep **Control+Option+Shift+Space**). Finder's own Space preview remains available.
 
 You can also run `arcade-look path/to/file` or drop a file or folder on the window.
 
@@ -156,7 +156,7 @@ Open the current log folder or copy diagnostics in **Settings → About**. Logs 
   "keepReady": true,            // keep the service resident between previews
   "notifications": false,       // finished actions, only while all windows are hidden
   "idleMinutes": 10,            // exit after this many idle minutes if no background services need Look (0 = never)
-  "globalShortcut": "Ctrl+Alt+Shift+Space", // new installs; existing saved shortcuts stay
+  "globalShortcut": "Ctrl+Alt+Shift+Space", // new installs ("Alt+Super+Y" on macOS); saved shortcuts stay
   "explorerSpace": true,        // Windows: Space in File Explorer
   "nautilusPreviewer": true,    // Linux: Space in GNOME Files
   "textLimitMb": 4,             // text previews read at most this much
@@ -167,7 +167,7 @@ Open the current log folder or copy diagnostics in **Settings → About**. Logs 
 }
 ```
 
-Once hidden for 30 seconds, the web view is released, even when `idleMinutes` is 0. Closing Settings destroys its WebView immediately. Window close/hide and memory cleanup never restart Look: the same Rust process keeps serving Link without a WebView. Use **Restart Arcade Look** or `--restart` for an explicit restart. Start-at-login, the tray, the Windows Explorer hook and global shortcuts keep it running; if none of them is needed, it exits after `idleMinutes` (0 disables automatic exit), and other Arcade apps start it again when they need it. The final ecosystem benchmark measured about 74.5 MiB for Look at its three-second idle sample; it did not measure the post-timeout state separately.
+Once hidden for 60 seconds, the web view is released, even when `idleMinutes` is 0. Closing Settings destroys its WebView immediately. Window close/hide and memory cleanup never restart Look: the same Rust process keeps serving Link without a WebView. Use **Restart Arcade Look** or `--restart` for an explicit restart. Start-at-login, the tray, the Windows Explorer hook and global shortcuts keep it running; if none of them is needed, it exits after `idleMinutes` (0 disables automatic exit), and other Arcade apps start it again when they need it. The final ecosystem benchmark measured about 74.5 MiB for Look at its three-second idle sample; it did not measure the post-timeout state separately.
 
 Arcade Tools can export and import Look's settings: theme, idle minutes, global shortcut, text and highlight limits, autoplay and show hidden files. Imports are validated, the current settings are backed up, and they apply live. Nothing outside that list is exported. Look does not keep a clipboard history.
 

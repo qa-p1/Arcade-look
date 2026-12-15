@@ -100,6 +100,7 @@ export class App {
     this.infoOpen = this.boot.infoPanel;
     this.build();
     this.bindGlobal();
+    this.showWhatsNew();
 
     await listen<string | null>('open', (e) => void this.open(e.payload ?? null));
     await listen('hidden', () => this.teardown());
@@ -597,6 +598,28 @@ export class App {
     const details = errorMessage(error);
     void api.log('error', details).catch(() => {});
     this.toast("Couldn't finish the action. Try again.", details);
+  }
+
+  /** The one "What's new" card after an update to a new minor version (never on a first install). */
+  private showWhatsNew() {
+    const card = this.boot.whatsNew;
+    if (!card || card.points.length === 0) return;
+    const minor = card.version.split('.').slice(0, 2).join('.');
+    const el = h(
+      'section.toast.whats-new',
+      { role: 'status', 'aria-label': `What's new in Arcade Look ${minor}` },
+      h(
+        'div.message-text',
+        h('strong', `What's new in Arcade Look ${minor}`),
+        h(
+          'ul',
+          card.points.map((p) => h('li', p)),
+        ),
+      ),
+      h('button.btn.ghost.sm', { type: 'button', onclick: () => el.remove() }, 'Got it'),
+    );
+    this.root.append(el);
+    void api.whatsNewSeen().catch(() => undefined);
   }
 
   private hideToast() {

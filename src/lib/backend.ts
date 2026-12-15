@@ -93,6 +93,8 @@ export interface Bootstrap {
   mediaBase: string | null;
   integration: [string, boolean][];
   shortcutSupported: boolean;
+  /** Once after an update to a new minor version: up to three points from the CHANGELOG. */
+  whatsNew?: { version: string; points: string[] } | null;
 }
 
 export interface TextData {
@@ -224,6 +226,7 @@ export interface PluginOutput {
 
 export const api = {
   bootstrap: () => invoke<Bootstrap>('bootstrap'),
+  whatsNewSeen: () => invoke<void>('whats_new_seen'),
   frontendReady: () => invoke<void>('frontend_ready'),
   inspect: (path: string) => invoke<FileInfo>('inspect', { path }),
   readText: (path: string, maxBytes?: number) => invoke<TextData>('read_text', { path, maxBytes }),

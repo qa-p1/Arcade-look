@@ -1,18 +1,19 @@
 // Layout and interaction checks against the actual built UI with isolated native IPC.
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, extname, join } from 'node:path';
 import { chromium } from 'playwright';
 
-const root = resolve(new URL('../..', import.meta.url).pathname);
+const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const dist = join(root, 'dist');
 const shots = process.env.ARCADE_UI_SHOTS ?? join(root, 'artifacts/ui');
 mkdirSync(shots, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const server = createServer((req, res) => {
   let path = join(dist, new URL(req.url, 'http://localhost').pathname);
-  if (!existsSync(path) || path.endsWith('/')) path = join(dist, 'index.html');
+  if (!existsSync(path) || statSync(path).isDirectory()) path = join(dist, 'index.html');
   res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' });
   res.end(readFileSync(path));
 });
@@ -56,6 +57,22 @@ try {
       assert.equal(await record.evaluate((el) => document.activeElement === el), true, 'Choose another did not focus the recorder');
       await page.keyboard.press('Control+Alt+P');
       await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Ctrl+Alt+P', null, { timeout: 1500 });
+    }],
+    ['Super is recorded when the engine leaves metaKey off (WebKitGTK)', async (page) => {
+      await page.goto(url + '/?settings');
+      await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
+      await page.getByRole('button', { name: 'Record global shortcut' }).click();
+      // WebKitGTK sends Super's own keydown ("Super", OSLeft) and then the chord's keys with metaKey false.
+      await page.evaluate(() => {
+        const send = (type, init) => document.activeElement.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init }));
+        send('keydown', { key: 'Super', code: 'OSLeft' });
+        send('keydown', { key: 'Alt', code: 'AltLeft', altKey: true });
+        send('keydown', { key: 'k', code: 'KeyK', altKey: true });
+        send('keyup', { key: 'k', code: 'KeyK', altKey: true });
+        send('keyup', { key: 'Alt', code: 'AltLeft' });
+        send('keyup', { key: 'Super', code: 'OSLeft' });
+      });
+      await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Alt+Super+K', null, { timeout: 1500 });
     }],
   ]) {
     const page = await browser.newPage({ viewport: { width: 720, height: 520 } });
@@ -110,11 +127,17 @@ try {
       await page.getByRole('tab', { name: 'Shortcuts', exact: true }).click();
       await page.getByRole('button', { name: 'Record global shortcut' }).click();
       await page.keyboard.press('Control+Alt+F');
-      await page.getByRole('button', { name: 'Use anyway', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Take it from Find', exact: true }).waitFor();
       assert.equal(await page.evaluate(() => window.__mock.config.globalShortcut), 'Ctrl+Alt+Shift+Space');
       await page.getByRole('button', { name: 'Choose another', exact: true }).click();
       assert.equal(await page.getByRole('button', { name: 'Record global shortcut' }).evaluate((el) => document.activeElement === el), true);
       await page.keyboard.press('Escape');
+      // Taking it asks Find to let go first (link_take_shortcut), then saves it.
+      await page.getByRole('button', { name: 'Record global shortcut' }).click();
+      await page.keyboard.press('Control+Alt+F');
+      await page.getByRole('button', { name: 'Take it from Find', exact: true }).click();
+      await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Ctrl+Alt+F');
+      assert.ok(await page.evaluate(() => window.__mock.calls.some(([name, args]) => name === 'link_take_shortcut' && args.appId === 'arcade.find' && args.shortcutId === 'show')));
       await page.getByRole('button', { name: 'Record global shortcut' }).click();
       await page.keyboard.press('Control+Alt+P');
       await page.waitForFunction(() => window.__mock.config.globalShortcut === 'Ctrl+Alt+P');

@@ -96,6 +96,14 @@ jobs:
       - run: npm ci
         timeout-minutes: 10
 
+      # gst-libav links Ubuntu's FFmpeg, which pulls every encoder and network library Ubuntu packages into the
+      # AppImage. The same FFmpeg version, decoders only, keeps sonames and symbol versions (premium: AppImage size).
+      - name: Decoder-only FFmpeg for the AppImage
+        if: runner.os == 'Linux'
+        timeout-minutes: 20
+        shell: bash
+        run: scripts/build-ffmpeg-decoders.sh "$RUNNER_TEMP/ffmpeg"
+
       - name: WebKit trimmer for the AppImage (OPEN1)
         if: runner.os == 'Linux'
         run: python3 scripts/prepare-trimmer.py
@@ -104,6 +112,23 @@ jobs:
         env:
           SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
         run: npx tauri build --ci ${{ matrix.args }} -- --locked
+
+      # Drops GStreamer plugins Look never uses and the libraries only they needed, swaps in the decoder-only FFmpeg
+      # and rebuilds the AppImage from the AppDir. Runs before the notices check so the notices describe what ships.
+      - name: Slim the AppImage
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          python3 scripts/slim-appimage.py "src-tauri/target/release/bundle/appimage/Arcade Look.AppDir" \
+            --ffmpeg "$RUNNER_TEMP/ffmpeg" --repack src-tauri/target/release/bundle/appimage/*.AppImage
+      - name: AppImage stays under 120 MiB
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          size=$(stat -c %s src-tauri/target/release/bundle/appimage/*.AppImage)
+          echo "AppImage: $((size / 1048576)) MiB"
+          test "$size" -le $((120 * 1048576)) || { echo "::error::The AppImage grew past 120 MiB"; exit 1; }
 
       # THIRD_PARTY_NOTICES covers the Ubuntu packages linuxdeploy bundled (WebKitGTK, GTK, GStreamer, ...). This runs
       # on the 22.04 runner the libraries come from, right after the build. A package that is new or gone fails the

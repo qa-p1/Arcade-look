@@ -127,7 +127,7 @@ pub struct Config {
     pub schema: u32,
     /// "system" | "light" | "dark"
     pub theme: String,
-    /// Minutes before a non-resident process exits (0 = never). Webviews release after 30 s.
+    /// Minutes before a non-resident process exits (0 = never). Webviews release after 60 s.
     pub idle_minutes: u64,
     /// Keep the service resident after its windows close.
     pub keep_ready: bool,
@@ -178,8 +178,13 @@ impl Default for Config {
     }
 }
 
-fn default_shortcut(_platform: &str) -> &'static str {
-    "Ctrl+Alt+Shift+Space"
+/// The global shortcut for new installs. macOS uses the Arcade Option+Command family (Link 1.4 SPEC §8.5):
+/// Control+Option combinations collide with system and editor keys there. Saved shortcuts never change.
+fn default_shortcut(platform: &str) -> &'static str {
+    match platform {
+        "macos" => "Alt+Super+Y",
+        _ => "Ctrl+Alt+Shift+Space",
+    }
 }
 
 #[cfg(test)]
@@ -190,7 +195,7 @@ mod tests {
     fn new_installs_use_the_standard_shortcut_and_saved_shortcuts_roundtrip() {
         assert_eq!(default_shortcut("windows"), "Ctrl+Alt+Shift+Space");
         assert_eq!(default_shortcut("linux"), "Ctrl+Alt+Shift+Space");
-        assert_eq!(default_shortcut("macos"), "Ctrl+Alt+Shift+Space");
+        assert_eq!(default_shortcut("macos"), "Alt+Super+Y");
         for saved in ["Ctrl+Alt+Space", "Super+Shift+P", ""] {
             let config: Config =
                 serde_json::from_value(serde_json::json!({"globalShortcut": saved})).unwrap();

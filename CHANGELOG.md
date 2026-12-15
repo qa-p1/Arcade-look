@@ -4,17 +4,33 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-11
+## [1.2.0] - 2026-12-15
 
 ### Added
 
+- **Tools' first-run tour sees Look's shortcut work.** Pressing Look's shortcut now tells connected apps
+  (`shortcut.used`), and the manifest lists the event.
+- Arcade Find's preview pane asks Look for a title, details, a text excerpt and an image thumbnail (`look.inspect` with `thumbnail`).
+- Each showing is timed from request to first painted frame; Link status reports `firstFrameMs` (last, p95 over the last 20).
+- A short "What's new" card after an update, shown once per minor version.
+- Tray: Troubleshooting › Restart and About.
 - **Send to Box and Add to Shelf in the title bar.** When Arcade Box or Arcade Shelf is installed, turned on under Connected apps and takes the file, the preview's title bar has a one-click button for it, next to Open with default app. They use the same Arcade Link handoff as the Actions menu (A), respect actions you hid, and stay hidden otherwise. "Send to Box" is there even when Box's own presets fill the menu's four places.
 - **Up and Down move through images.** On an image, ↑ and ↓ open the previous and next file in the folder, like ← and →, in the same window. Documents, code and media keep the arrow keys for scrolling and volume.
 
 ### Changed
 
+- The Linux AppImage is about 35 % smaller (165 → 107 MiB): unused GStreamer plugins and the libraries only they needed are left out, and FFmpeg is built with decoders only. Every format that played before still plays.
+- New macOS installs default to Option+Command+Y (Option+Command+Space opens Finder's search window). Existing shortcuts are kept.
 - **The preview opens with Arcade's shared motion.** The content fades in and settles from 97 % in 160 ms as the window appears; switching files with the arrow keys stays instant and never replays it. With reduced motion turned on in the system settings, there is no animation.
 - **Space and Escape close at once.** The window hides first and the preview is freed after, so closing never waits for a large document or video to unload and never shows an emptied window.
+
+### Fixed
+
+- The shortcut recorder takes any chord and says who has it (Arcade Link 1.4). On Windows it hears Win combinations, Print and chords another program already holds. A chord another Arcade app uses shows "Arcade Find already uses Ctrl+Alt+F" with **Take it from Find**, which clears it there before Look registers it; a chord Windows uses offers **Use anyway**, and one the system refuses can't be picked.
+- Another Arcade app can take Look's shortcut: Arcade Link 1.4 passes the empty `app.shortcuts.set` through, so Look lets the chord go and keeps no shortcut.
+- Linux: the recorder hears **Super**. WebKitGTK reports the Super key on its own but never marks the keys pressed with it, so Super+Alt+K was recorded as Alt+K; Look now tracks the held Super key itself.
+- Linux on Wayland without native global shortcuts (sway, GNOME, KDE): clearing the shortcut failed with "native shortcuts are unavailable", so Backspace in Settings kept the old key and **Take it from Look** couldn't take it. A cleared key is now saved like a new one; your desktop binding for `arcade-look --toggle` is yours to remove.
+- A cleared shortcut stays in Look's Arcade manifest with no keys (SPEC 8.5), as in the other apps, instead of disappearing, so Arcade Tools lists it as **No shortcut** and can set it again.
 
 ## [1.1.4] - 2026-12-11
 
