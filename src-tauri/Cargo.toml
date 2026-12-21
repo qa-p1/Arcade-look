@@ -37,7 +37,7 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 bzip2 = "0.6"
 lzma-rust2 = "0.25"
 ruzstd = "0.9"
-sevenz-rust2 = { version = "0.20", default-features = false }
+sevenz-rust2 = { version = "0.27", default-features = false }
 ttf-parser = "0.25"
 lofty = "0.22"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff", "tga", "dds", "hdr", "exr", "qoi", "pnm", "ff"] }
