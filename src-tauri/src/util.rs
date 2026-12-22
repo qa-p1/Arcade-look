@@ -20,6 +20,14 @@ macro_rules! dbg_log {
     };
 }
 
+/// Waits for a program Look only starts, on a thread of its own. Look can run for days, and on Linux and macOS a
+/// program nobody waits for stays in the process list after it ends.
+pub fn collect(mut child: std::process::Child) {
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+}
+
 /// Convert any displayable error into the `String` errors our commands return.
 pub trait OrStr<T> {
     fn or_str(self) -> Res<T>;

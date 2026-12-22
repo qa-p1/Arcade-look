@@ -678,7 +678,7 @@ pub fn restart_files() -> Res<()> {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
-        .map(|_| ())
+        .map(crate::util::collect)
         .map_err(|e| format!("Files closed but didn't start again. Open it from the app menu. {e}"))
 }
 
