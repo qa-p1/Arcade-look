@@ -25,6 +25,20 @@ use tauri::{ipc::Channel, AppHandle, Emitter, Manager};
 use crate::config::Config;
 use crate::util::{blocking, Res};
 
+/// What Look and `peer` do together, for Settings › Connected apps.
+fn together(peer: &str) -> &'static str {
+    match peer {
+        ids::BOX => "Run Box tools on the file you're previewing.",
+        ids::LENS => "Read or analyze an image or PDF page.",
+        ids::CLIPBOARD => "Send the file you're previewing to your devices.",
+        ids::SHELF => "Keep the file you're previewing on a shelf.",
+        ids::WHEEL => "Add the file you're previewing to the wheel.",
+        ids::FIND => "Preview files from your search.",
+        ids::CONTROL => "Preview the largest files Storage finds.",
+        _ => arcade_link::manifest::peer_description(ids::LOOK, peer),
+    }
+}
+
 const CLIPBOARD_LIMIT: u64 = 16 << 20;
 /// Entries one app may add to the strip (Box alone offers dozens for an image).
 const PER_APP: usize = 4;
@@ -208,7 +222,7 @@ impl Consumer {
                     state,
                     installed,
                     enabled: !config.link_disabled_peers.iter().any(|peer| peer == id),
-                    pitch: arcade_link::manifest::app_pitch(id).into(),
+                    pitch: together(id).into(),
                 }
             })
             .collect()
@@ -1012,7 +1026,7 @@ pub async fn link_open(app_id: String) -> Res<()> {
         let mut command = arcade_link::process::command(&manifest.executable);
         arcade_link::childenv::detach_from_image(&mut command)
             .spawn()
-            .map(|_| ())
+            .map(crate::util::collect)
             .map_err(|e| format!("Couldn't open the app. {e}"))
     })
     .await
@@ -1040,6 +1054,19 @@ fn linux_notification(body: &'static str) -> tauri::async_runtime::JoinHandle<Re
 
 fn should_notify(enabled: bool, any_window_visible: bool, cancelled: bool) -> bool {
     enabled && !any_window_visible && !cancelled
+}
+
+#[cfg(test)]
+mod connected_tests {
+    use super::*;
+
+    #[test]
+    fn every_app_says_what_it_does_with_look() {
+        for id in ids::APPS.iter().filter(|id| **id != ids::LOOK) {
+            assert!(!together(id).is_empty(), "{id}");
+            assert_ne!(together(id), arcade_link::manifest::app_pitch(id), "{id}");
+        }
+    }
 }
 
 #[cfg(test)]

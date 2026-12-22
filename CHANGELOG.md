@@ -4,6 +4,15 @@ All notable changes to Arcade Look. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+
+- Settings › Connected apps says what Look does with each app, not the app's own slogan.
+
+### Fixed
+
+- On Linux and macOS, apps opened from Connected apps, and GNOME Files after its restart, no longer stay in the process
+  list after they close.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added

@@ -45,7 +45,7 @@
       if (command === 'integration_status') return [['GNOME Files', true], ['Dolphin', true], ['Nemo', false]];
       if (command === 'list_plugins') return [];
       if (command === 'about_info') return { channel: 'stable', tools: false, logs: '/home/user/.local/share/arcade/look/logs' };
-      if (command === 'link_connected') return { peers: ['box', 'find', 'lens', 'shelf', 'clipboard', 'wheel'].map((name, index) => ({ id: 'arcade.' + name, name: 'Arcade ' + name[0].toUpperCase() + name.slice(1), state: index === 0 ? 'Connected' : 'Not running', installed: index < 3, enabled: true, pitch: 'Work with Look using private, selected-file handoffs.' })), registry: '/home/user/.local/share/arcade/link/apps', endpoint: 'Listening', lastError: null, activity: [] };
+      if (command === 'link_connected') return { peers: ['box', 'find', 'lens', 'shelf', 'clipboard', 'wheel'].map((name, index) => ({ id: 'arcade.' + name, name: 'Arcade ' + name[0].toUpperCase() + name.slice(1), state: index === 0 ? 'Connected' : 'Not running', installed: index < 3, enabled: true, pitch: ["Run Box tools on the file you're previewing.", 'Preview files from your search.', 'Read or analyze an image or PDF page.', "Keep the file you're previewing on a shelf.", "Send the file you're previewing to your devices.", "Add the file you're previewing to the wheel."][index] })), registry: '/home/user/.local/share/arcade/link/apps', endpoint: 'Listening', lastError: null, activity: [] };
       if (command === 'diagnostics') return 'Arcade Look 0.4.0 (stable)\nLink: protocol 1\n';
       return null;
     },
